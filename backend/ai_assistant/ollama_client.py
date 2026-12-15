@@ -97,3 +97,31 @@ def ollama_embed(text):
         return None
     vec = data.get("embedding")
     return vec if isinstance(vec, list) and vec else None
+
+
+
+def cloud_generate(prompt):
+    """Gemini free cloud fallback. Returns text or None. Key from env only."""
+    key = getattr(settings, "GEMINI_API_KEY", "")
+    if not key:
+        return None
+    payload = json.dumps({
+        "contents": [{"parts": [{"text": prompt}]}],
+        "generationConfig": {"temperature": 0.4},
+    }).encode()
+    url = ("https://generativelanguage.googleapis.com/v1beta/models/"
+           + settings.GEMINI_MODEL + ":generateContent")
+    req = urllib.request.Request(url, data=payload, method="POST")
+    req.add_header("Content-Type", "application/json")
+    req.add_header("x-goog-api-key", key)
+    try:
+        with urllib.request.urlopen(req, timeout=60) as resp:
+            data = json.loads(resp.read().decode())
+    except Exception:
+        return None
+    try:
+        parts = data["candidates"][0]["content"]["parts"]
+        text = "".join(part.get("text", "") for part in parts).strip()
+    except Exception:
+        return None
+    return text or None

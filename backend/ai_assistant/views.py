@@ -28,7 +28,7 @@ from knowledgebase.models import KnowledgeArticle
 from tickets.classifier import classify_ticket
 
 from .models import AiChatHistory
-from .ollama_client import ollama_embed, ollama_generate, ollama_generate_stream, ollama_status
+from .ollama_client import cloud_generate, ollama_embed, ollama_generate, ollama_generate_stream, ollama_status
 
 STOPWORDS = {"the", "a", "an", "is", "are", "my", "i", "to", "of", "and", "or",
              "how", "what", "why", "when", "can", "do", "does", "in", "on",
@@ -241,8 +241,12 @@ def ai_chat(request):
     prompt = (_build_general_prompt(question) if mode == "general"
               else _build_prompt(question, articles))
     answer = ollama_generate(prompt)
+    cloud = False
+    if not answer:
+        answer = cloud_generate(prompt)
+        cloud = bool(answer)
     if answer:
-        source = "ollama-phi3-general" if mode == "general" else "ollama-phi3"
+        source = ("cloud-ai-general" if mode == "general" else "cloud-ai") if cloud else ("ollama-phi3-general" if mode == "general" else "ollama-phi3")
         return _save_and_respond(request, question, answer, source, titles,
                                  sources_detail, search_method, mode)
     if mode == "general" or not articles:
@@ -390,7 +394,13 @@ def ai_chat_stream(request):
             raise
         except Exception:
             if not parts:
-                if mode == "general" or not articles:
+                cloud_answer = cloud_generate(prompt)
+                if cloud_answer:
+                    source = "cloud-ai-general" if mode == "general" else "cloud-ai"
+                    for word in cloud_answer.split(" "):
+                        parts.append(word + " ")
+                        yield sse({"type": "token", "text": word + " "})
+                elif mode == "general" or not articles:
                     source = "fallback-offline"
                     answer = _offline_fallback()
                     titles, sources_detail = [], []

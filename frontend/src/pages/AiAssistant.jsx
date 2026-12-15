@@ -12,6 +12,8 @@ const SOURCE_LABEL = {
   "ollama-phi3": "Phi-3 via Ollama — knowledge base",
   "ollama-phi3-general": "General answer — not from knowledge base",
   "fallback-kb": "Offline fallback — knowledge base",
+  "cloud-ai": "Cloud AI — knowledge base",
+  "cloud-ai-general": "Cloud AI general answer",
   "fallback-offline": "AI offline — no knowledge-base match",
 };
 
@@ -223,4 +225,3 @@ export default function AiAssistant() {
     </div>
   );
 }
-

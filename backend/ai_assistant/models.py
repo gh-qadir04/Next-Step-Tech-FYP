@@ -7,6 +7,8 @@ class AiChatHistory(models.Model):
     SOURCE_CHOICES = [("ollama-phi3", "Phi-3 via Ollama (knowledge base)"),
                       ("ollama-phi3-general", "Phi-3 general knowledge"),
                       ("fallback-kb", "Knowledge-base fallback"),
+                      ("cloud-ai", "Cloud AI (knowledge base)"),
+                      ("cloud-ai-general", "Cloud AI general knowledge"),
                       ("fallback-offline", "AI offline, no KB match")]
     MODE_CHOICES = [("kb", "Knowledge base"), ("general", "General knowledge")]
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE,

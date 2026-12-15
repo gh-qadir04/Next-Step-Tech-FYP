@@ -22,3 +22,5 @@ services:
         sync: false
       - key: OLLAMA_HOST
         value: ""
+      - key: GEMINI_API_KEY
+        sync: false
