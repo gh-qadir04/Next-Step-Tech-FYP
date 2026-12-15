@@ -1,0 +1,34 @@
+# OPTIONAL Docker setup. The primary, documented run path is local
+# Windows/Python/Node + PostgreSQL (see README_RUN_FYP_V3.md).
+# Usage: docker compose up --build  (db + backend + frontend)
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: nextstep_tech
+      POSTGRES_USER: nextstep
+      POSTGRES_PASSWORD: nextstep123
+    volumes: ["pgdata:/var/lib/postgresql/data"]
+    ports: ["5432:5432"]
+  backend:
+    image: python:3.13-slim
+    working_dir: /app
+    volumes: ["./backend:/app"]
+    environment:
+      DB_NAME: nextstep_tech
+      DB_USER: nextstep
+      DB_PASSWORD: nextstep123
+      DB_HOST: db
+      OLLAMA_HOST: http://host.docker.internal:11434
+    command: sh -c "pip install -r requirements.txt && python manage.py migrate && python manage.py seed_demo && python manage.py runserver 0.0.0.0:8000"
+    ports: ["8000:8000"]
+    depends_on: [db]
+  frontend:
+    image: node:20-alpine
+    working_dir: /app
+    volumes: ["./frontend:/app"]
+    command: sh -c "npm install && npm run dev -- --host 0.0.0.0 --port 5173"
+    ports: ["5173:5173"]
+    depends_on: [backend]
+volumes:
+  pgdata:
