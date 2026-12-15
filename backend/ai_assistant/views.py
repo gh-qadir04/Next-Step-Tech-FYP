@@ -28,6 +28,7 @@ from knowledgebase.models import KnowledgeArticle
 from tickets.classifier import classify_ticket
 
 from .models import AiChatHistory
+from . import ollama_client
 from .ollama_client import cloud_generate, ollama_embed, ollama_generate, ollama_generate_stream, ollama_status
 
 STOPWORDS = {"the", "a", "an", "is", "are", "my", "i", "to", "of", "and", "or",
@@ -156,7 +157,12 @@ def _save_and_respond(request, question, answer, source, titles,
 @api_view(["GET"])
 @permission_classes([permissions.IsAuthenticated])
 def ai_status(request):
-    return Response(ollama_status())
+    from django.conf import settings
+    data = ollama_status()
+    data["cloud_configured"] = bool(getattr(settings, "GEMINI_API_KEY", ""))
+    data["cloud_model"] = getattr(settings, "GEMINI_MODEL", "")
+    data["cloud_last_error"] = ollama_client.CLOUD_LAST_ERROR
+    return Response(data)
 
 
 def _build_prompt(question, articles):

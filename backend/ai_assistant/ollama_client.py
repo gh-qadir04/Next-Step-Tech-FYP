@@ -100,6 +100,9 @@ def ollama_embed(text):
 
 
 
+CLOUD_LAST_ERROR = ""
+
+
 def cloud_generate(prompt):
     """Gemini free cloud fallback. Returns text or None. Key from env only."""
     key = getattr(settings, "GEMINI_API_KEY", "")
@@ -126,7 +129,9 @@ def _gemini_once(key, model, payload):
     try:
         with urllib.request.urlopen(req, timeout=60) as resp:
             data = json.loads(resp.read().decode())
-    except Exception:
+    except Exception as exc:
+        global CLOUD_LAST_ERROR
+        CLOUD_LAST_ERROR = f"{model}: {type(exc).__name__} {getattr(exc, 'code', '')}".strip()
         return None
     try:
         parts = data["candidates"][0]["content"]["parts"]
