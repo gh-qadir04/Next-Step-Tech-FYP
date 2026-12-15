@@ -49,7 +49,7 @@ export default function Chat() {
       pollId = setInterval(() => { tick(); loadRooms(); }, 5000);
     };
     api.get(`/chat/rooms/${room.id}/`).then((res) => setRoom(res.data)).catch(() => {});
-    const proto = window.location.protocol === "https:" ? "wss" : "ws";
+    const wsBase = import.meta.env.VITE_WS_BASE_URL || `${window.location.protocol === "https:" ? "wss" : "ws"}://${window.location.host}`;
     const token = localStorage.getItem("access") || "";
     const ws = new WebSocket(
       `${proto}://${window.location.host}/ws/chat/${room.id}/?token=${encodeURIComponent(token)}`);
