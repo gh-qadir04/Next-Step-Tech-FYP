@@ -29,6 +29,7 @@ def health(request):
     except Exception:
         database = {"status": "unavailable", "engine": connection.vendor}
     try:
+        from ai_assistant import ollama_client
         from ai_assistant.ollama_client import ollama_status
         ai = ollama_status()
     except Exception:
@@ -40,6 +41,8 @@ def health(request):
             "status": "operational" if ai.get("model_available") else "fallback",
             "model": ai.get("model"), "reachable": ai.get("reachable", False),
             "embeddings": "operational" if ai.get("embed_available") else "keyword fallback",
+            "cloud_configured": bool(__import__("django.conf", fromlist=["settings"]).settings.GEMINI_API_KEY),
+            "cloud_last_error": ollama_client.CLOUD_LAST_ERROR,
         },
         "support_hours": "Mon-Sat, 9:00 AM - 6:00 PM (PKT)",
     })
