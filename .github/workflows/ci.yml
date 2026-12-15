@@ -19,7 +19,7 @@ jobs:
       DB_USER: nextstep
       DB_PASSWORD: nextstep123
       DB_HOST: localhost
-      DB_PORT: "5432"
+      DB_PORT: "5432"`n      NAYAPAY_ACCOUNT_NUMBER: "03000000000"
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
