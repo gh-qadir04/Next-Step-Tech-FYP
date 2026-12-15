@@ -109,8 +109,17 @@ def cloud_generate(prompt):
         "contents": [{"parts": [{"text": prompt}]}],
         "generationConfig": {"temperature": 0.4},
     }).encode()
+    models = [settings.GEMINI_MODEL, "gemini-2.5-flash", "gemini-2.0-flash", "gemini-1.5-flash"]
+    for model in dict.fromkeys(models):
+        text = _gemini_once(key, model, payload)
+        if text:
+            return text
+    return None
+
+
+def _gemini_once(key, model, payload):
     url = ("https://generativelanguage.googleapis.com/v1beta/models/"
-           + settings.GEMINI_MODEL + ":generateContent")
+           + model + ":generateContent")
     req = urllib.request.Request(url, data=payload, method="POST")
     req.add_header("Content-Type", "application/json")
     req.add_header("x-goog-api-key", key)
