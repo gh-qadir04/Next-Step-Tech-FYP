@@ -599,7 +599,7 @@ tbody tr:hover{background:#f4f8fc}
   background: linear-gradient(150deg, #0d2c50 0%, #14509c 58%, #1d74d6 100%);
   display: flex; flex-direction: column; justify-content: center; min-height: 540px;
 }
-.auth-welcome h2 { font-size: 2.4rem; letter-spacing: .14em; text-transform: uppercase; margin: 22px 0 10px; }
+.auth-welcome h2 { color:#fff; font-size: 2.4rem; letter-spacing: .14em; text-transform: uppercase; margin: 22px 0 10px; }
 .auth-welcome p { color: #dbeafe; line-height: 1.65; max-width: 300px; position: relative; z-index: 1; }
 .auth-circle { position: absolute; border-radius: 50%; background: rgba(255,255,255,.14); }
 .auth-circle.one { width: 230px; height: 230px; left: -80px; bottom: -70px; }
@@ -612,7 +612,7 @@ tbody tr:hover{background:#f4f8fc}
 @media (max-width: 760px) {
   .container.auth-split { grid-template-columns: 1fr; margin: 24px 16px 40px; }
   .auth-welcome { min-height: 190px; padding: 28px; }
-  .auth-welcome h2 { font-size: 1.7rem; }
+  .auth-welcome h2 { color:#fff; font-size: 1.7rem; }
   .auth-form { padding: 28px 22px 20px; }
 }
 /* Floating round AI Assistant button on every page */
@@ -918,3 +918,6 @@ footer a,.site-footer a{color:#d7e5f2}footer a:hover,.site-footer a:hover{color:
 @keyframes aiLogoSpin{to{transform:rotate(360deg)}}
 @keyframes aiLogoPulse{from{opacity:0;transform:scale(.75)}50%{opacity:1}to{opacity:0;transform:scale(1.18)}}
 @media (prefers-reduced-motion:reduce){.ai-logo,.ai-logo-ring,.ai-logo-ring::after{animation:none}}
+
+.hero-preview .eyebrow,.support-overview .eyebrow{color:#8a6d1f}
+
