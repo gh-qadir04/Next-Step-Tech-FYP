@@ -58,7 +58,7 @@ export default function AiAssistant() {
     const controller = new AbortController();
     abortRef.current = controller;
     try {
-      const res = await fetch("/api/ai/chat/stream/", {
+      const res = await fetch(`${import.meta.env.VITE_API_BASE_URL || "/api"}/ai/chat/stream/`, {
         method: "POST", signal: controller.signal,
         headers: { "Content-Type": "application/json",
                    Authorization: `Bearer ${localStorage.getItem("access") || ""}` },
@@ -223,3 +223,4 @@ export default function AiAssistant() {
     </div>
   );
 }
+
