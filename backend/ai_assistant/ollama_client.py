@@ -112,7 +112,7 @@ def cloud_generate(prompt):
         "contents": [{"parts": [{"text": prompt}]}],
         "generationConfig": {"temperature": 0.4},
     }).encode()
-    models = [settings.GEMINI_MODEL, "gemini-2.5-flash", "gemini-2.0-flash", "gemini-1.5-flash"]
+    models = [settings.GEMINI_MODEL, "gemini-3.5-flash", "gemini-3.6-flash", "gemini-3.8-flash", "gemini-2.5-flash"]
     for model in dict.fromkeys(models):
         text = _gemini_once(key, model, payload)
         if text:
