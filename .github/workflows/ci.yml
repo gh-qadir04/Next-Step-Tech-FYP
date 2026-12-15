@@ -26,7 +26,7 @@ jobs:
         with: { python-version: "3.13" }
       - run: pip install -r backend/requirements.txt
       - run: python backend/manage.py check
-      - run: python backend/manage.py test
+      - run: python manage.py test
         working-directory: backend
   frontend:
     runs-on: ubuntu-latest
