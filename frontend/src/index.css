@@ -921,3 +921,10 @@ footer a,.site-footer a{color:#d7e5f2}footer a:hover,.site-footer a:hover{color:
 
 .hero-preview .eyebrow,.support-overview .eyebrow{color:#8a6d1f}
 
+/* v18 speed/accessibility/professional polish */
+:root{--muted:#46525e}
+:focus-visible{outline:3px solid #b8860b;outline-offset:3px}
+button,a,input,select,textarea{min-height:44px}
+.page-loading{padding:48px 20px;text-align:center;color:var(--muted);font-weight:600}
+@media (max-width:640px){body{font-size:16px}.btn{width:auto}}
+@media (prefers-contrast:more){:root{--muted:#26313b;--border:#8a97a3}.card{border-width:2px}}

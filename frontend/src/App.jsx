@@ -1,40 +1,55 @@
+import { lazy, Suspense, useEffect } from "react";
 import { Link, NavLink, Route, Routes, useLocation } from "react-router-dom";
 import { useAuth } from "./AuthContext";
 import { BrandMark, Icon } from "./components/Icons";
 import Navbar from "./components/Navbar";
 import { ToastHost } from "./components/Toast";
 import ProtectedRoute from "./components/ProtectedRoute";
-import Admin from "./pages/Admin";
-import AiAssistant from "./pages/AiAssistant";
-import Analytics from "./pages/Analytics";
-import Audit from "./pages/Audit";
-import Kanban from "./pages/Kanban";
-import Marketplace from "./pages/Marketplace";
-import Appointments from "./pages/Appointments";
-import Chat from "./pages/Chat";
-import Contact from "./pages/Contact";
-import Dashboard from "./pages/Dashboard";
-import Home from "./pages/Home";
-import Knowledge from "./pages/Knowledge";
-import Login from "./pages/Login";
-import Payments from "./pages/Payments";
-import Profile from "./pages/Profile";
-import Register from "./pages/Register";
-import ServiceDetail from "./pages/ServiceDetail";
-import Services from "./pages/Services";
-import TicketDetail from "./pages/TicketDetail";
+const Admin = lazy(() => import("./pages/Admin"));
+const AiAssistant = lazy(() => import("./pages/AiAssistant"));
+const Analytics = lazy(() => import("./pages/Analytics"));
+const Audit = lazy(() => import("./pages/Audit"));
+const Kanban = lazy(() => import("./pages/Kanban"));
+const Marketplace = lazy(() => import("./pages/Marketplace"));
+const Appointments = lazy(() => import("./pages/Appointments"));
+const Chat = lazy(() => import("./pages/Chat"));
+const Contact = lazy(() => import("./pages/Contact"));
+const Dashboard = lazy(() => import("./pages/Dashboard"));
+const Home = lazy(() => import("./pages/Home"));
+const Knowledge = lazy(() => import("./pages/Knowledge"));
+const Login = lazy(() => import("./pages/Login"));
+const Payments = lazy(() => import("./pages/Payments"));
+const Profile = lazy(() => import("./pages/Profile"));
+const Register = lazy(() => import("./pages/Register"));
+const ServiceDetail = lazy(() => import("./pages/ServiceDetail"));
+const Services = lazy(() => import("./pages/Services"));
+const TicketDetail = lazy(() => import("./pages/TicketDetail"));
 import ErrorBoundary from "./components/ErrorBoundary";
-import NotFound from "./pages/NotFound";
-import ForgotPassword from "./pages/ForgotPassword";
-import ResetPassword from "./pages/ResetPassword";
-import Invoice from "./pages/Invoice";
-import Tickets from "./pages/Tickets";
-import { About, Faq, Privacy, Terms } from "./pages/InfoPages";
-import { HelpCenter, SystemStatus, NotificationsPage, SavedServices, Settings, ExportCenter, Permissions } from "./pages/ExtraPages";
+const NotFound = lazy(() => import("./pages/NotFound"));
+const ForgotPassword = lazy(() => import("./pages/ForgotPassword"));
+const ResetPassword = lazy(() => import("./pages/ResetPassword"));
+const Invoice = lazy(() => import("./pages/Invoice"));
+const Tickets = lazy(() => import("./pages/Tickets"));
+const About = lazy(() => import("./pages/InfoPages").then(m => ({ default: m.About })));
+const Faq = lazy(() => import("./pages/InfoPages").then(m => ({ default: m.Faq })));
+const Privacy = lazy(() => import("./pages/InfoPages").then(m => ({ default: m.Privacy })));
+const Terms = lazy(() => import("./pages/InfoPages").then(m => ({ default: m.Terms })));
+const HelpCenter = lazy(() => import("./pages/ExtraPages").then(m => ({ default: m.HelpCenter })));
+const SystemStatus = lazy(() => import("./pages/ExtraPages").then(m => ({ default: m.SystemStatus })));
+const NotificationsPage = lazy(() => import("./pages/ExtraPages").then(m => ({ default: m.NotificationsPage })));
+const SavedServices = lazy(() => import("./pages/ExtraPages").then(m => ({ default: m.SavedServices })));
+const Settings = lazy(() => import("./pages/ExtraPages").then(m => ({ default: m.Settings })));
+const ExportCenter = lazy(() => import("./pages/ExtraPages").then(m => ({ default: m.ExportCenter })));
+const Permissions = lazy(() => import("./pages/ExtraPages").then(m => ({ default: m.Permissions })));
 
 export default function App() {
   const { user } = useAuth();
   const location = useLocation();
+  useEffect(() => {
+    const titles = { "/": "Home", "/services": "Services", "/ai": "AI Assistant", "/dashboard": "Dashboard", "/tickets": "Tickets", "/chat": "Live Chat", "/profile": "Profile", "/payments": "Payments", "/login": "Sign in" };
+    document.title = `${titles[location.pathname] || "Next Step Tech"} — Next Step Tech`;
+    window.scrollTo({ top: 0 });
+  }, [location.pathname]);
   if (typeof document !== "undefined") {
     document.documentElement.classList.toggle(
       "density-compact", localStorage.getItem("nst-density") === "compact");
@@ -45,8 +60,9 @@ export default function App() {
       <a className="skip-link" href="#main">Skip to content</a>
       <Navbar />
       <ToastHost />
-      <main id="main">
+      <main id="main" tabIndex={-1}>
       <ErrorBoundary>
+      <Suspense fallback={<div className="container page-loading" role="status" aria-live="polite">Loading…</div>}>
       <Routes>
         <Route path="/" element={<Home />} />
         <Route path="/services" element={<Services />} />
@@ -84,6 +100,7 @@ export default function App() {
         <Route path="/permissions" element={<ProtectedRoute roles={["admin"]}><Permissions /></ProtectedRoute>} />
         <Route path="*" element={<NotFound />} />
       </Routes>
+      </Suspense>
       </ErrorBoundary>
       </main>
       {location.pathname !== "/ai" && (

@@ -2,7 +2,17 @@
 // The JWT access token is stored in localStorage after login.
 import axios from "axios";
 
-const api = axios.create({ baseURL: import.meta.env.VITE_API_BASE_URL || "/api" });
+const api = axios.create({ baseURL: import.meta.env.VITE_API_BASE_URL || "/api", timeout: 30000 });
+// Short in-memory cache for public catalog data: faster repeat navigation.
+const cache = new Map();
+const origGet = api.get.bind(api);
+api.get = (url, config = {}) => {
+  const cacheable = /^\/(services|knowledge)\/?(\?.*)?$/.test(url);
+  if (!cacheable) return origGet(url, config);
+  const hit = cache.get(url);
+  if (hit && Date.now() - hit.at < 60000) return Promise.resolve(hit.res);
+  return origGet(url, config).then((res) => { cache.set(url, { at: Date.now(), res }); return res; });
+};
 
 api.interceptors.request.use((config) => {
   const token = localStorage.getItem("access");
