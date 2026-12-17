@@ -44,7 +44,10 @@ class UserSerializer(serializers.ModelSerializer):
         extra_kwargs = {"avatar": {"write_only": True, "required": False}}
 
     def get_avatar_url(self, obj):
-        return obj.avatar.url if obj.avatar else None
+        if not obj.avatar:
+            return None
+        request = self.context.get("request")
+        return request.build_absolute_uri(obj.avatar.url) if request else obj.avatar.url
 
     def validate_avatar(self, value):
         if value is None:

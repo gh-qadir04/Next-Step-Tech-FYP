@@ -26,6 +26,6 @@ urlpatterns = [
     path("api/audit/", include("core.audit_urls")),
 ]
 
-# Dev-only: serve ticket attachments from MEDIA_ROOT.
-if settings.DEBUG:
-    urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
+# Serve uploaded media (avatars, attachments, payment proof).
+# Render free disk is temporary, but files must load while they exist.
+urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)

@@ -112,7 +112,7 @@ def cloud_generate(prompt):
         "contents": [{"parts": [{"text": prompt}]}],
         "generationConfig": {"temperature": 0.4},
     }).encode()
-    models = [settings.GEMINI_MODEL, "gemini-3.5-flash", "gemini-3.6-flash", "gemini-3.8-flash", "gemini-2.5-flash"]
+    models = [settings.GEMINI_MODEL]
     for model in dict.fromkeys(models):
         text = _gemini_once(key, model, payload)
         if text:
@@ -127,7 +127,7 @@ def _gemini_once(key, model, payload):
     req.add_header("Content-Type", "application/json")
     req.add_header("x-goog-api-key", key)
     try:
-        with urllib.request.urlopen(req, timeout=60) as resp:
+        with urllib.request.urlopen(req, timeout=25) as resp:
             data = json.loads(resp.read().decode())
     except Exception as exc:
         global CLOUD_LAST_ERROR
