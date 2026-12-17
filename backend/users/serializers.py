@@ -47,7 +47,9 @@ class UserSerializer(serializers.ModelSerializer):
         if not obj.avatar:
             return None
         request = self.context.get("request")
-        return request.build_absolute_uri(obj.avatar.url) if request else obj.avatar.url
+        url = request.build_absolute_uri(obj.avatar.url) if request else obj.avatar.url
+        # Render proxy reports http; https pages block http images (mixed content).
+        return url.replace("http://", "https://", 1) if url.startswith("http://") and "onrender.com" in url else url
 
     def validate_avatar(self, value):
         if value is None:
