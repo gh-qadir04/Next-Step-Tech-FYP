@@ -43,7 +43,7 @@ def register(request):
     serializer.is_valid(raise_exception=True)
     user = serializer.save()
     return Response(
-        {"user": UserSerializer(user).data, "tokens": _tokens_for(user)},
+        {"user": UserSerializer(user, context={"request": request}).data, "tokens": _tokens_for(user)},
         status=status.HTTP_201_CREATED,
     )
 
@@ -61,7 +61,7 @@ def login(request):
             {"detail": "Invalid email or password."},
             status=status.HTTP_401_UNAUTHORIZED,
         )
-    return Response({"user": UserSerializer(user).data, "tokens": _tokens_for(user)})
+    return Response({"user": UserSerializer(user, context={"request": request}).data, "tokens": _tokens_for(user)})
 
 
 @api_view(["GET", "PATCH"])
@@ -103,7 +103,7 @@ def me(request):
                     .exclude(pk=request.user.pk).exists():
                 return Response({"detail": "That email is already registered."},
                                 status=status.HTTP_400_BAD_REQUEST)
-        serializer = UserSerializer(request.user, data=data, partial=True)
+        serializer = UserSerializer(request.user, data=data, partial=True, context={"request": request})
         serializer.is_valid(raise_exception=True)
         old_avatar = request.user.avatar
         serializer.save()
@@ -118,8 +118,8 @@ def me(request):
         if new_email and new_email != request.user.email.lower():
             request.user.email = new_email
             request.user.save(update_fields=["email"])
-        return Response(UserSerializer(request.user).data)
-    return Response(UserSerializer(request.user).data)
+        return Response(UserSerializer(request.user, context={"request": request}).data)
+    return Response(UserSerializer(request.user, context={"request": request}).data)
 
 
 @api_view(["POST"])

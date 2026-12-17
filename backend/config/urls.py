@@ -1,6 +1,7 @@
 """Root URL configuration: Django admin + /api/ for every app."""
 from django.conf import settings
-from django.conf.urls.static import static
+from django.urls import re_path
+from django.views.static import serve
 from django.contrib import admin
 from django.urls import include, path
 
@@ -28,4 +29,4 @@ urlpatterns = [
 
 # Serve uploaded media (avatars, attachments, payment proof).
 # Render free disk is temporary, but files must load while they exist.
-urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
+urlpatterns += [re_path(r"^media/(?P<path>.*)$", serve, {"document_root": settings.MEDIA_ROOT})]

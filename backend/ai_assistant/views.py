@@ -403,9 +403,7 @@ def ai_chat_stream(request):
                 cloud_answer = cloud_generate(prompt)
                 if cloud_answer:
                     source = "cloud-ai-general" if mode == "general" else "cloud-ai"
-                    for word in cloud_answer.split(" "):
-                        parts.append(word + " ")
-                        yield sse({"type": "token", "text": word + " "})
+                    answer = cloud_answer
                 elif mode == "general" or not articles:
                     source = "fallback-offline"
                     answer = _offline_fallback()

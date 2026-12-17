@@ -48,6 +48,8 @@ def ollama_status():
 
 def ollama_generate(prompt):
     """Return the model's text, or None on any failure."""
+    if not settings.OLLAMA_HOST:
+        return None
     payload = json.dumps({"model": settings.OLLAMA_MODEL, "prompt": prompt,
                           "stream": False}).encode()
     req = urllib.request.Request(settings.OLLAMA_HOST + "/api/generate",
@@ -65,6 +67,8 @@ def ollama_generate(prompt):
 def ollama_generate_stream(prompt):
     """Yield text chunks from Ollama stream=true. Raises on failure before
     or during streaming so the caller can fall back / report honestly."""
+    if not settings.OLLAMA_HOST:
+        raise RuntimeError("Ollama not configured")
     payload = json.dumps({"model": settings.OLLAMA_MODEL, "prompt": prompt,
                           "stream": True}).encode()
     req = urllib.request.Request(settings.OLLAMA_HOST + "/api/generate",
@@ -85,13 +89,15 @@ def ollama_generate_stream(prompt):
 
 def ollama_embed(text):
     """Return embedding vector list via /api/embeddings, or None."""
+    if not settings.OLLAMA_HOST:
+        return None
     payload = json.dumps({"model": settings.OLLAMA_EMBED_MODEL,
                           "prompt": text}).encode()
     req = urllib.request.Request(settings.OLLAMA_HOST + "/api/embeddings",
                                  data=payload, method="POST")
     req.add_header("Content-Type", "application/json")
     try:
-        with urllib.request.urlopen(req, timeout=30) as resp:
+        with urllib.request.urlopen(req, timeout=3) as resp:
             data = json.loads(resp.read().decode())
     except Exception:
         return None
@@ -110,7 +116,7 @@ def cloud_generate(prompt):
         return None
     payload = json.dumps({
         "contents": [{"parts": [{"text": prompt}]}],
-        "generationConfig": {"temperature": 0.4},
+        "generationConfig": {"temperature": 0.4, "maxOutputTokens": 350},
     }).encode()
     models = [settings.GEMINI_MODEL]
     for model in dict.fromkeys(models):
@@ -127,7 +133,7 @@ def _gemini_once(key, model, payload):
     req.add_header("Content-Type", "application/json")
     req.add_header("x-goog-api-key", key)
     try:
-        with urllib.request.urlopen(req, timeout=25) as resp:
+        with urllib.request.urlopen(req, timeout=15) as resp:
             data = json.loads(resp.read().decode())
     except Exception as exc:
         global CLOUD_LAST_ERROR
