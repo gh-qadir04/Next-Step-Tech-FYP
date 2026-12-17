@@ -138,7 +138,7 @@ export default function AiAssistant() {
       <PageHeader title="AI Assistant" subtitle="Knowledge-base answers, or general answers from local Phi-3." crumbs={[{label:"Home",to:"/"},{label:"AI Assistant"}]} />{confirmDialog}
       <p className="ai-status">
         <span className={`pill ${phi3Ready ? "resolved" : "pending"}`}>
-          {status ? (phi3Ready ? "Phi-3 ready via Ollama" : "Ollama offline — knowledge-base fallback") : "Checking Ollama…"}
+          {status ? (phi3Ready ? "Phi-3 ready via Ollama" : status.cloud_configured ? "Cloud AI ready" : "Ollama offline — knowledge-base fallback") : "Checking AI…"}
         </span>{" "}
         {status && <span className="muted">Model: {status.model} · Semantic search: {status.embed_available ? "ready" : "keyword fallback"}</span>}
       </p>

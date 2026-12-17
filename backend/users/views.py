@@ -103,21 +103,34 @@ def me(request):
                     .exclude(pk=request.user.pk).exists():
                 return Response({"detail": "That email is already registered."},
                                 status=status.HTTP_400_BAD_REQUEST)
+        avatar_upload = request.FILES.get("avatar")
+        avatar_data_uri = ""
+        if avatar_upload:
+            import base64
+            avatar_upload.seek(0)
+            avatar_data_uri = ("data:" + (avatar_upload.content_type or "image/png")
+                               + ";base64," + base64.b64encode(avatar_upload.read()).decode())
+            avatar_upload.seek(0)
         serializer = UserSerializer(request.user, data=data, partial=True, context={"request": request})
         serializer.is_valid(raise_exception=True)
         old_avatar = request.user.avatar
         serializer.save()
+        if avatar_data_uri:
+            request.user.avatar_data = avatar_data_uri
+            request.user.save(update_fields=["avatar_data"])
         if str(avatar_remove).lower() in ("true", "1", "yes"):
             if request.user.avatar:
                 request.user.avatar.delete(save=False)
             request.user.avatar = None
-            request.user.save(update_fields=["avatar"])
+            request.user.avatar_data = ""
+            request.user.save(update_fields=["avatar", "avatar_data"])
         elif "avatar" in data and old_avatar and old_avatar.name != \
                 (request.user.avatar.name if request.user.avatar else ""):
             old_avatar.delete(save=False)
         if new_email and new_email != request.user.email.lower():
             request.user.email = new_email
             request.user.save(update_fields=["email"])
+        request.user.refresh_from_db()
         return Response(UserSerializer(request.user, context={"request": request}).data)
     return Response(UserSerializer(request.user, context={"request": request}).data)
 

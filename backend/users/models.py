@@ -25,6 +25,9 @@ class User(AbstractUser):
     # v4.1 profile: avatar image (FileField avoids a Pillow dependency;
     # type/size are validated in the serializer), company/address/bio.
     avatar = models.FileField(upload_to="avatars/", blank=True, null=True)
+    # Avatar bytes as data URI in DB so profile picture survives
+    # Render free redeploys (temporary disk). Max 2 MB validated.
+    avatar_data = models.TextField(blank=True)
     company = models.CharField(max_length=150, blank=True)
     address = models.CharField(max_length=255, blank=True)
     bio = models.TextField(blank=True)
