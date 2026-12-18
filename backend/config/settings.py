@@ -182,6 +182,19 @@ EMAIL_HOST_PASSWORD = os.environ.get("EMAIL_HOST_PASSWORD", "")
 EMAIL_USE_TLS = os.environ.get("EMAIL_USE_TLS", "true").lower() == "true"
 EMAIL_NOTIFICATIONS = os.environ.get("EMAIL_NOTIFICATIONS", "true").lower() == "true"
 
+# Google Sign-In (v19): OAuth Web client ID from Google Cloud Console.
+# Same value goes in frontend VITE_GOOGLE_CLIENT_ID. No secret needed
+# for ID-token verification.
+GOOGLE_CLIENT_ID = os.environ.get("GOOGLE_CLIENT_ID", "")
+
+# Email over HTTPS (v20): Render free blocks SMTP ports 25/465/587, so the
+# deployed backend sends via Brevo's HTTPS API when this key is set.
+# BREVO_SENDER_EMAIL must be a sender verified in Brevo (a Gmail address
+# works, no domain needed). Locally leave blank: console backend is used.
+BREVO_API_KEY = os.environ.get("BREVO_API_KEY", "")
+BREVO_SENDER_EMAIL = os.environ.get("BREVO_SENDER_EMAIL", "")
+BREVO_SENDER_NAME = os.environ.get("BREVO_SENDER_NAME", "Next Step Tech")
+
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": (
         "rest_framework_simplejwt.authentication.JWTAuthentication",
@@ -230,6 +243,7 @@ PASSWORD_RESET_TIMEOUT = 60 * 60  # reset token valid for 1 hour
 REST_FRAMEWORK["DEFAULT_THROTTLE_RATES"] = {
     "login": "30/min",
     "password_reset": "10/min",
+    "email_code": "5/min",
     "ai": "60/min",
 }
 CACHES = {"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}}

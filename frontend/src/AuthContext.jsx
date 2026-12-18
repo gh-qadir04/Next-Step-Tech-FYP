@@ -32,6 +32,20 @@ export function AuthProvider({ children }) {
     return res.data.user;
   };
 
+  const loginWithData = (data) => { saveAuth(data); return data.user; };
+  const googleLogin = async (credential) => {
+    const res = await api.post("/auth/google", { credential });
+    return loginWithData(res.data);
+  };
+  const requestEmailCode = async (email) => {
+    const res = await api.post("/auth/email-code/request", { email });
+    return res.data;
+  };
+  const verifyEmailCode = async (email, code) => {
+    const res = await api.post("/auth/email-code/verify", { email, code });
+    return loginWithData(res.data);
+  };
+
   const register = async (name, username, email, password) => {
     const res = await api.post("/auth/register", { name, username, email, password });
     saveAuth(res.data);
@@ -44,7 +58,7 @@ export function AuthProvider({ children }) {
   };
 
   return (
-    <AuthContext.Provider value={{ user, loading, login, register, logout, setUser }}>
+    <AuthContext.Provider value={{ user, loading, login, register, logout, setUser, googleLogin, requestEmailCode, verifyEmailCode }}>
       {children}
     </AuthContext.Provider>
   );

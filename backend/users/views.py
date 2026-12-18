@@ -1,12 +1,23 @@
 """Auth endpoints: register, login (JWT), profile, password change/reset,
 and admin user management (v3 professional)."""
 from django.conf import settings
+
+from core.emailing import send_email
 from django.contrib.auth import authenticate
 from django.contrib.auth.password_validation import validate_password
 from django.contrib.auth.tokens import default_token_generator
 from django.core.exceptions import ValidationError
-from django.core.mail import send_mail
+import hashlib
+import json
+import re
+import secrets
+import urllib.parse
+import urllib.request
+from datetime import timedelta
 from urllib.parse import urlparse
+
+from django.core.validators import validate_email
+from django.utils import timezone
 
 from django.db.models import Q
 from django.utils.encoding import force_bytes, force_str
@@ -177,11 +188,11 @@ def forgot_password(request):
         base = origin if parsed.hostname in ("127.0.0.1", "localhost") else settings.FRONTEND_URL
         link = f"{base}/reset-password?uid={uid}&token={token}"
         reset_link = link
-        send_mail(
+        send_email(
             "Reset your Next Step Tech password",
             "Hello,\n\nUse this link within 1 hour to reset your password:\n"
             f"{link}\n\nIf you did not request this, ignore this email.",
-            settings.DEFAULT_FROM_EMAIL, [user.email], fail_silently=True)
+            user.email, fail_silently=True)
     data = {"detail": "If that email is registered, a password reset "
                       "link has been sent."}
     # Local demo only: with the console email backend there is no inbox, so
@@ -284,3 +295,129 @@ class TechnicianListView(generics.ListAPIView):
                                    is_active=True).order_by("name")
     serializer_class = UserSerializer
     permission_classes = [permissions.IsAuthenticated]
+
+
+# --- v19: Google Sign-In + Gmail code login ---
+
+class EmailCodeThrottle(ScopedRateThrottle):
+    scope = "email_code"
+
+
+def _get_or_create_social_user(email, name=""):
+    email = email.strip().lower()
+    user = User.objects.filter(email__iexact=email).first()
+    if user:
+        return user
+    base = re.sub(r"[^a-z0-9_]", "", email.split("@")[0].lower()) or "user"
+    username, n = base, 1
+    while User.objects.filter(username=username).exists():
+        n += 1
+        username = f"{base}{n}"
+    user = User(username=username, email=email,
+                name=(name or email.split("@")[0]).strip()[:150],
+                role=User.ROLE_USER)
+    user.set_unusable_password()
+    user.save()
+    return user
+
+
+def _auth_response(request, user):
+    return Response({"user": UserSerializer(user, context={"request": request}).data,
+                     "tokens": _tokens_for(user)})
+
+
+@api_view(["POST"])
+@permission_classes([permissions.AllowAny])
+@throttle_classes([LoginThrottle])
+def google_login(request):
+    """POST /api/auth/google {credential} — verify Google ID token."""
+    client_id = getattr(settings, "GOOGLE_CLIENT_ID", "")
+    if not client_id:
+        return Response({"detail": "Google sign-in is not configured yet."},
+                        status=status.HTTP_503_SERVICE_UNAVAILABLE)
+    credential = (request.data.get("credential") or "").strip()
+    if not credential:
+        return Response({"detail": "Google credential is required."},
+                        status=status.HTTP_400_BAD_REQUEST)
+    try:
+        url = ("https://oauth2.googleapis.com/tokeninfo?id_token="
+               + urllib.parse.quote(credential))
+        with urllib.request.urlopen(url, timeout=10) as resp:
+            info = json.loads(resp.read().decode())
+    except Exception:
+        return Response({"detail": "Invalid Google credential."},
+                        status=status.HTTP_400_BAD_REQUEST)
+    if info.get("aud") != client_id:
+        return Response({"detail": "Google credential was not issued for this app."},
+                        status=status.HTTP_400_BAD_REQUEST)
+    if str(info.get("email_verified")).lower() != "true" or not info.get("email"):
+        return Response({"detail": "Google email is not verified."},
+                        status=status.HTTP_400_BAD_REQUEST)
+    user = _get_or_create_social_user(info["email"], info.get("name", ""))
+    if not user.is_active:
+        return Response({"detail": "This account is disabled."},
+                        status=status.HTTP_403_FORBIDDEN)
+    return _auth_response(request, user)
+
+
+@api_view(["POST"])
+@permission_classes([permissions.AllowAny])
+@throttle_classes([EmailCodeThrottle])
+def email_code_request(request):
+    """POST /api/auth/email-code/request {email} — send 6-digit code."""
+    from .models import EmailLoginCode
+    email = (request.data.get("email") or "").strip().lower()
+    try:
+        validate_email(email)
+    except Exception:
+        return Response({"detail": "Enter a valid email address."},
+                        status=status.HTTP_400_BAD_REQUEST)
+    code = f"{secrets.randbelow(1000000):06d}"
+    EmailLoginCode.objects.create(
+        email=email,
+        code_hash=hashlib.sha256(f"{email}:{code}".encode()).hexdigest(),
+        expires_at=timezone.now() + timedelta(minutes=10))
+    try:
+        send_email("Your Next Step Tech login code",
+                   f"Your login code is {code}. It expires in 10 minutes.\n"
+                   "If you did not request it, ignore this email.",
+                   email, fail_silently=False)
+    except Exception:
+        return Response({"detail": "Could not send the code. Check email settings."},
+                        status=status.HTTP_503_SERVICE_UNAVAILABLE)
+    data = {"detail": "If that email can receive mail, a 6-digit code has been sent."}
+    if (settings.DEBUG and "console" in settings.EMAIL_BACKEND
+            and not getattr(settings, "BREVO_API_KEY", "")):
+        data["dev_code"] = code
+    return Response(data)
+
+
+@api_view(["POST"])
+@permission_classes([permissions.AllowAny])
+@throttle_classes([EmailCodeThrottle])
+def email_code_verify(request):
+    """POST /api/auth/email-code/verify {email, code} — login with code."""
+    from .models import EmailLoginCode
+    email = (request.data.get("email") or "").strip().lower()
+    code = (request.data.get("code") or "").strip()
+    row = (EmailLoginCode.objects.filter(email=email, used_at__isnull=True)
+           .order_by("-created_at").first())
+    if not row or row.expires_at < timezone.now():
+        return Response({"detail": "Code expired. Request a new code."},
+                        status=status.HTTP_400_BAD_REQUEST)
+    if row.attempts >= 5:
+        return Response({"detail": "Too many attempts. Request a new code."},
+                        status=status.HTTP_400_BAD_REQUEST)
+    expected = hashlib.sha256(f"{email}:{code}".encode()).hexdigest()
+    if not secrets.compare_digest(expected, row.code_hash):
+        row.attempts += 1
+        row.save(update_fields=["attempts"])
+        return Response({"detail": "Invalid code."},
+                        status=status.HTTP_400_BAD_REQUEST)
+    row.used_at = timezone.now()
+    row.save(update_fields=["used_at"])
+    user = _get_or_create_social_user(email)
+    if not user.is_active:
+        return Response({"detail": "This account is disabled."},
+                        status=status.HTTP_403_FORBIDDEN)
+    return _auth_response(request, user)

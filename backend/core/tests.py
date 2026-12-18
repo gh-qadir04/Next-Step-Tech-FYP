@@ -341,3 +341,78 @@ class V3Tests(TestCase):
         self.assertIn("login", rates)
         self.assertIn("ai", rates)
         self.assertIn("password_reset", rates)
+
+
+@override_settings(EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend",
+                   GOOGLE_CLIENT_ID="")
+class V19AuthTests(TestCase):
+    def setUp(self):
+        self.client = APIClient()
+
+    def test_email_code_flow_creates_user_and_is_one_time(self):
+        res = self.client.post("/api/auth/email-code/request",
+                               {"email": "new@gmail.com"}, format="json")
+        self.assertEqual(res.status_code, 200)
+        self.assertEqual(len(mail.outbox), 1)
+        import re as _re
+        code = _re.search(r"\b(\d{6})\b", mail.outbox[0].body).group(1)
+        bad = self.client.post("/api/auth/email-code/verify",
+                               {"email": "new@gmail.com", "code": "000000"
+                                if code != "000000" else "111111"}, format="json")
+        self.assertEqual(bad.status_code, 400)
+        ok = self.client.post("/api/auth/email-code/verify",
+                              {"email": "new@gmail.com", "code": code}, format="json")
+        self.assertEqual(ok.status_code, 200)
+        self.assertIn("access", ok.data["tokens"])
+        self.assertEqual(ok.data["user"]["email"], "new@gmail.com")
+        again = self.client.post("/api/auth/email-code/verify",
+                                 {"email": "new@gmail.com", "code": code}, format="json")
+        self.assertEqual(again.status_code, 400)
+
+    def test_google_not_configured(self):
+        res = self.client.post("/api/auth/google",
+                               {"credential": "x"}, format="json")
+        self.assertEqual(res.status_code, 503)
+
+    @override_settings(GOOGLE_CLIENT_ID="test-client-id")
+    def test_google_invalid_credential(self):
+        from unittest.mock import patch
+        with patch("users.views.urllib.request.urlopen",
+                   side_effect=Exception("bad")):
+            res = self.client.post("/api/auth/google",
+                                   {"credential": "bad"}, format="json")
+        self.assertEqual(res.status_code, 400)
+
+
+@override_settings(BREVO_API_KEY="test-key",
+                   BREVO_SENDER_EMAIL="sender@gmail.com")
+class V20BrevoEmailTests(TestCase):
+    def test_email_code_sends_via_brevo_https(self):
+        import json as _json
+        from unittest.mock import MagicMock, patch
+        client = APIClient()
+        resp = MagicMock()
+        resp.read.return_value = b'{"messageId":"x"}'
+        ctx = MagicMock()
+        ctx.__enter__.return_value = resp
+        with patch("core.emailing.urllib.request.urlopen",
+                   return_value=ctx) as mock_open:
+            res = client.post("/api/auth/email-code/request",
+                              {"email": "code@gmail.com"}, format="json")
+        self.assertEqual(res.status_code, 200)
+        req = mock_open.call_args[0][0]
+        self.assertEqual(req.full_url, "https://api.brevo.com/v3/smtp/email")
+        self.assertEqual(req.headers.get("Api-key"), "test-key")
+        payload = _json.loads(req.data.decode())
+        self.assertEqual(payload["sender"]["email"], "sender@gmail.com")
+        self.assertEqual(payload["to"], [{"email": "code@gmail.com"}])
+        self.assertRegex(payload["textContent"], r"\b\d{6}\b")
+
+    def test_brevo_failure_returns_503(self):
+        from unittest.mock import patch
+        client = APIClient()
+        with patch("core.emailing.urllib.request.urlopen",
+                   side_effect=Exception("down")):
+            res = client.post("/api/auth/email-code/request",
+                              {"email": "code2@gmail.com"}, format="json")
+        self.assertEqual(res.status_code, 503)

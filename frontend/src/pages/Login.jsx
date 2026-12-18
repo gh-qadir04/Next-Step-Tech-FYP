@@ -1,32 +1,76 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../AuthContext";
 import { BrandMark } from "../components/Icons";
+import { apiError } from "../api";
 
-const DEMO = [
-  { label: "Admin", email: "admin@nextstep.tech", password: "Admin123!" },
-  { label: "Technician", email: "tech@nextstep.tech", password: "Tech123!" },
-  { label: "User", email: "user@nextstep.tech", password: "User123!" },
-];
+const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID || "";
 
 export default function Login() {
-  const { login } = useAuth();
+  const { login, googleLogin, requestEmailCode, verifyEmailCode } = useAuth();
   const navigate = useNavigate();
+  const googleBtn = useRef(null);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [codeEmail, setCodeEmail] = useState("");
+  const [code, setCode] = useState("");
+  const [codeMsg, setCodeMsg] = useState("");
+  const [codeBusy, setCodeBusy] = useState(false);
+
+  const go = (user) => navigate(user.role === "admin" ? "/admin" : "/dashboard");
+
+  useEffect(() => {
+    if (!GOOGLE_CLIENT_ID) return;
+    const init = () => {
+      if (!window.google?.accounts?.id || !googleBtn.current) return;
+      window.google.accounts.id.initialize({
+        client_id: GOOGLE_CLIENT_ID,
+        callback: async (res) => {
+          setError(""); setBusy(true);
+          try { go(await googleLogin(res.credential)); }
+          catch (err) { setError(apiError(err, "Google sign-in failed.")); }
+          finally { setBusy(false); }
+        },
+      });
+      window.google.accounts.id.renderButton(googleBtn.current, {
+        theme: "outline", size: "large", text: "continue_with", width: 320,
+      });
+    };
+    if (window.google?.accounts?.id) { init(); return; }
+    const script = document.createElement("script");
+    script.src = "https://accounts.google.com/gsi/client";
+    script.async = true; script.defer = true; script.onload = init;
+    document.head.appendChild(script);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const submit = async (e) => {
     e.preventDefault();
     setError(""); setBusy(true);
+    try { go(await login(email.trim(), password)); }
+    catch { setError("Invalid email or password."); }
+    finally { setBusy(false); }
+  };
+
+  const sendCode = async () => {
+    setError(""); setCodeMsg(""); setCodeBusy(true);
     try {
-      const user = await login(email.trim(), password);
-      navigate(user.role === "admin" ? "/admin" : "/dashboard");
-    } catch {
-      setError("Invalid email or password.");
-    } finally { setBusy(false); }
+      const data = await requestEmailCode(codeEmail.trim());
+      setCodeMsg(data.dev_code
+        ? `Local code: ${data.dev_code}`
+        : "Code sent. Check your Gmail inbox.");
+    } catch (err) { setError(apiError(err, "Could not send code.")); }
+    finally { setCodeBusy(false); }
+  };
+
+  const verifyCode = async () => {
+    setError(""); setCodeBusy(true);
+    try { go(await verifyEmailCode(codeEmail.trim(), code.trim())); }
+    catch (err) { setError(apiError(err, "Invalid or expired code.")); }
+    finally { setCodeBusy(false); }
   };
 
   return (
@@ -41,6 +85,11 @@ export default function Login() {
       <h1 className="page-title">Sign in</h1>
       <p className="muted">Welcome back to Next Step Tech.</p>
       {error && <div className="error" role="alert">{error}</div>}
+
+      {GOOGLE_CLIENT_ID
+        ? <div ref={googleBtn} aria-label="Continue with Google" style={{ minHeight: 44, marginBottom: 12 }} />
+        : <p className="muted">Continue with Google will appear here once Google sign-in is configured.</p>}
+
       <form onSubmit={submit}>
         <div className="field"><label htmlFor="login-email">Email *</label>
           <input id="login-email" type="email" autoComplete="email" placeholder="you@example.com"
@@ -57,18 +106,24 @@ export default function Login() {
       </form>
       <p><Link to="/forgot-password">Forgot password?</Link></p>
       <p>No account? <Link to="/register">Register here</Link>.</p>
+
       <div className="card">
-        <strong>Demo accounts</strong>
-        <p className="muted">Click a role to fill the form, then press Login.</p>
-        <div className="toolbar">
-          {DEMO.map((d) => (
-            <button key={d.label} type="button" className="btn small secondary"
-              onClick={() => { setEmail(d.email); setPassword(d.password); setError(""); }}>
-              {d.label}
-            </button>
-          ))}
-        </div>
+        <strong>Login with Gmail code</strong>
+        <p className="muted">We email you a 6-digit code. No password needed.</p>
+        {codeMsg && <div className="success" role="status">{codeMsg}</div>}
+        <div className="field"><label htmlFor="code-email">Gmail address</label>
+          <input id="code-email" type="email" autoComplete="email" placeholder="you@gmail.com"
+            value={codeEmail} onChange={(e) => setCodeEmail(e.target.value)} /></div>
+        <button className="btn small secondary" type="button" disabled={codeBusy || !codeEmail.trim()}
+          onClick={sendCode}>{codeBusy ? "Please wait…" : "Send code"}</button>
+        <div className="field"><label htmlFor="login-code">6-digit code</label>
+          <input id="login-code" inputMode="numeric" autoComplete="one-time-code"
+            maxLength={6} placeholder="123456"
+            value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))} /></div>
+        <button className="btn" type="button" disabled={codeBusy || code.length !== 6}
+          onClick={verifyCode}>Verify &amp; login</button>
       </div>
+
       </section>
     </div>
   );

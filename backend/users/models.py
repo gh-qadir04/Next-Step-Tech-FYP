@@ -42,3 +42,16 @@ class User(AbstractUser):
     @property
     def is_staff_user(self):
         return self.role in (self.ROLE_ADMIN, self.ROLE_TECHNICIAN)
+
+
+class EmailLoginCode(models.Model):
+    """One-time 6-digit Gmail login code (v19). Only the hash is stored."""
+    email = models.EmailField(db_index=True)
+    code_hash = models.CharField(max_length=128)
+    expires_at = models.DateTimeField()
+    attempts = models.PositiveSmallIntegerField(default=0)
+    used_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at"]
