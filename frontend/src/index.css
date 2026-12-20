@@ -2417,3 +2417,22 @@ main{min-height:0}
 @media(max-width:760px){.msg-dock{right:10px;bottom:64px;border-radius:16px;border-bottom:1px solid #d8e2dc;width:270px}
 .reaction-picker{flex-wrap:wrap;border-radius:16px;max-width:78vw}
 .profile-stats{grid-template-columns:repeat(2,1fr)}}
+
+/* v53 reaction emojis + presence; messaging in sidebar (dock removed) */
+.reaction-emoji{font-size:18px;line-height:1}
+.reaction-picker{display:flex;gap:6px;padding:8px;align-items:flex-end}
+.reaction-choice{display:flex;flex-direction:column;align-items:center;gap:2px;background:none;border:0;cursor:pointer;padding:4px;border-radius:12px;transition:transform .15s}
+.reaction-choice:hover,.reaction-choice:focus-visible{transform:translateY(-4px) scale(1.12)}
+.reaction-choice.active{background:#eef6f0;outline:2px solid var(--rc)}
+.reaction-circle{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;font-size:24px;background:color-mix(in srgb,var(--rc) 18%,white);border:2px solid var(--rc);box-shadow:0 3px 8px rgba(0,0,0,.15)}
+.reaction-choice small{font-size:11px;font-weight:700;color:#234}
+.reaction-count{font-style:normal;font-weight:700}
+.presence-wrap{position:relative;display:inline-block}
+.presence-dot{position:absolute;right:4px;bottom:4px;width:16px;height:16px;border-radius:50%;background:#22c55e;border:3px solid #fff}
+
+/* v53 mobile hero buttons: stack full-width, horizontal text, normal height */
+@media(max-width:640px){
+.hero-actions{flex-direction:column;align-items:stretch;gap:10px;width:100%}
+.hero-actions .btn,.hero .btn{flex:none;width:100%;max-width:100%;min-height:50px;height:auto;padding:13px 18px;white-space:nowrap;word-break:normal;overflow-wrap:normal;text-align:center;display:flex;align-items:center;justify-content:center;margin:0}
+.hero-center,.hero{overflow-x:hidden}
+}

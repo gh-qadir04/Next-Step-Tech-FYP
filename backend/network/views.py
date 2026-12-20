@@ -2,6 +2,8 @@ from django.contrib.auth import get_user_model
 from django.core.cache import cache
 from django.db.models import Count, Exists, OuterRef, Q
 from django.shortcuts import get_object_or_404
+from django.db.models import F
+from django.utils import timezone
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import IsAuthenticated, AllowAny
 from rest_framework.response import Response
@@ -19,6 +21,7 @@ def conn_status(me,other):
 @api_view(["GET"])
 @permission_classes([IsAuthenticated])
 def people(request):
+    User.objects.filter(id=request.user.id).update(last_seen=timezone.now())
     q=request.query_params.get("q","")
     users=(User.objects.exclude(id=request.user.id).select_related("professional")
         .annotate(endorsements_count=Count("endorsements_received",distinct=True),
@@ -128,7 +131,9 @@ def jobs(request):
     if q: qs=qs.filter(Q(title__icontains=q)|Q(company__icontains=q)|Q(skills__icontains=q)|Q(location__icontains=q))
     data=JobSerializer(qs,many=True).data
     applied=set(JobApplication.objects.filter(applicant=request.user).values_list("job_id",flat=True))
-    for d in data: d["applied"]=d["id"] in applied
+    saved=set(JobSave.objects.filter(user=request.user).values_list("job_id",flat=True))
+    for d in data: d["applied"]=d["id"] in applied; d["saved"]=d["id"] in saved
+    if request.query_params.get("saved")=="true": data=[d for d in data if d["saved"]]
     return Response(data)
 
 @api_view(["POST"])
@@ -205,7 +210,12 @@ def feed(request):
         qs=qs.filter(author_id__in=peer_ids)
     tag=(request.query_params.get("tag") or "").strip().lstrip("#")
     if tag: qs=qs.filter(text__icontains="#"+tag)
-    return Response(PostSerializer(qs[:50],many=True,context={"user":request.user}).data)
+    posts=list(qs[:50])
+    Post.objects.filter(id__in=[x.id for x in posts]).exclude(author=request.user).update(views_count=F("views_count")+1)
+    for x in posts:
+        if x.author_id!=request.user.id: x.views_count+=1
+    User.objects.filter(id=request.user.id).update(last_seen=timezone.now())
+    return Response(PostSerializer(posts,many=True,context={"user":request.user}).data)
 
 @api_view(["POST"])
 @permission_classes([IsAuthenticated])
@@ -238,6 +248,8 @@ def post_detail(request,post_id):
                       liked_flag=Exists(PostLike.objects.filter(post=OuterRef("pk"),user=request.user)),
                       saved_flag=Exists(PostSave.objects.filter(post=OuterRef("pk"),user=request.user))))
         p=get_object_or_404(qs,id=post_id)
+        if p.author_id!=request.user.id:
+            Post.objects.filter(id=p.id).update(views_count=F("views_count")+1); p.views_count+=1
         return Response(PostSerializer(p,context={"user":request.user}).data)
     p=get_object_or_404(Post,id=post_id)
     if p.author!=request.user and request.user.role!="admin": return Response({"detail":"Only author/admin."},403)
@@ -334,3 +346,11 @@ def home_preview(request):
         "posted_by_name":j.posted_by.name,"created_at":j.created_at} for j in jobs]}
     cache.set("home-preview:v1",data,60)
     resp=Response(data); resp["Cache-Control"]="public, max-age=60"; return resp
+
+@api_view(["POST"])
+@permission_classes([IsAuthenticated])
+def save_job(request,job_id):
+    job=get_object_or_404(Job,id=job_id)
+    s,created=JobSave.objects.get_or_create(job=job,user=request.user)
+    if not created: s.delete(); return Response({"saved":False})
+    return Response({"saved":True},201)

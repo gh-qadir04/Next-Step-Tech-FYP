@@ -11,14 +11,15 @@ export default function Jobs() {
   const [jobs, setJobs] = useState([]);
   const [apps, setApps] = useState([]);
   const [q, setQ] = useState("");
+  const [savedOnly, setSavedOnly] = useState(false);
   const [notes, setNotes] = useState({});
   const [form, setForm] = useState({ title: "", company: "", location: "", job_type: "Full-time", description: "", skills: "" });
   const [applicants, setApplicants] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
-  const load = (query = q) => Promise.all([
-    api.get("/network/jobs/", { params: query ? { q: query } : {} }).then((r) => setJobs(r.data)),
+  const load = (query = q, saved = savedOnly) => Promise.all([
+    api.get("/network/jobs/", { params: { ...(query ? { q: query } : {}), ...(saved ? { saved: "true" } : {}) } }).then((r) => setJobs(r.data)),
     api.get("/network/jobs/my-applications/").then((r) => setApps(r.data)),
   ]).then(() => setError(""))
     .catch((e) => setError(apiError(e, "Could not load jobs.")))
@@ -47,6 +48,8 @@ export default function Jobs() {
         <input placeholder="Search title, company, skill, location…" value={q}
           onChange={(e) => setQ(e.target.value)} aria-label="Search jobs" />
         <button className="btn small" type="submit">Search</button>
+        <button className="btn small secondary" type="button" aria-pressed={savedOnly}
+          onClick={() => { const v = !savedOnly; setSavedOnly(v); load(q, v); }}>{savedOnly ? "All jobs" : "Saved jobs"}</button>
       </form>
       {loading && <p className="muted">Loading jobs…</p>}
       {!loading && jobs.length === 0 && <p className="muted">No jobs found.</p>}
@@ -67,6 +70,7 @@ export default function Jobs() {
                     onChange={(e) => setNotes({ ...notes, [j.id]: e.target.value })} /></div>
                 <button className="btn small" onClick={() => apply(j)}>Easy Apply</button>
               </>}
+          <button className="btn small secondary" onClick={() => act(() => api.post(`/network/jobs/${j.id}/save/`), j.saved ? "Removed from saved jobs." : "Job saved.")}>{j.saved ? "★ Saved" : "☆ Save job"}</button>
           {(user?.role === "admin" || j.posted_by === user?.id) &&
             <button className="btn small secondary" onClick={() => viewApplicants(j)}>View applicants</button>}
         </div>))}

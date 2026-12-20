@@ -3,7 +3,6 @@ import { Link, NavLink, Route, Routes, useLocation } from "react-router-dom";
 import { useAuth } from "./AuthContext";
 import { BrandMark, Icon } from "./components/Icons";
 import Navbar from "./components/Navbar";
-import MessagingDock from "./components/MessagingDock";
 import { ToastHost } from "./components/Toast";
 import ProtectedRoute from "./components/ProtectedRoute";
 const Admin = lazy(() => import("./pages/Admin"));
@@ -70,7 +69,6 @@ export default function App() {
       <a className="skip-link" href="#main">Skip to content</a>
       <Navbar />
       <ToastHost />
-      <MessagingDock />
       <main id="main" tabIndex={-1} className={location.pathname === "/community" ? "main-community" : ""}>
       <ErrorBoundary>
       <Suspense fallback={<div className="container page-loading" role="status" aria-live="polite">Loading…</div>}>

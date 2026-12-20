@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { TimeLabel } from "../components/PersonAvatar";
 import { useSearchParams } from "react-router-dom";
 import PageHeader from "../components/PageHeader";
 import api, { apiError } from "../api";
@@ -149,7 +150,7 @@ export default function Chat() {
               {r.unread_count > 0 && <> <span className="unread-badge">{r.unread_count}</span></>}
               <span className="room-meta">{r.customer_name}
                 {r.last_message ? ` — ${r.last_message}` : ""}
-                {r.last_message_at ? ` • ${new Date(r.last_message_at).toLocaleString()}` : ""}</span>
+                {r.last_message_at ? <> • <TimeLabel iso={r.last_message_at} /></> : ""}</span>
             </a>
           ))}
           {rooms.length === 0 && <p className="muted">No chats yet.</p>}
@@ -162,7 +163,7 @@ export default function Chat() {
                 {(room.messages || []).map((m) => (
                   <div key={m.id} className={`chat-msg ${m.is_system ? "system" : m.sender === user?.id ? "own" : ""}`}>
                     <div className="bubble">{m.message}</div>
-                    <div className="meta">{m.sender_name} ({m.sender_role}) • {new Date(m.created_at).toLocaleString()}{ticks(m)}</div>
+                    <div className="meta">{m.sender_name} ({m.sender_role}) • <TimeLabel iso={m.created_at} />{ticks(m)}</div>
                   </div>
                 ))}
                 <div ref={bottomRef} />

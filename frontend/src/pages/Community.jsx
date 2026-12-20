@@ -7,7 +7,7 @@ import { toast } from "../components/Toast";
 import { Icon } from "../components/Icons";
 
 const EMOJIS = ["😊","👍","🎉","💡","🔧","💻","🚀","❤️","👏","🤔"];
-const REACTIONS=[["like","Like","thumbsup"],["celebrate","Celebrate","star"],["support","Support","heart"],["insightful","Insightful","spark"]];
+const REACTIONS=[["like","Like","👍","#1877f2"],["celebrate","Celebrate","🎉","#f5b921"],["support","Love","❤️","#e0245e"],["insightful","Insightful","💡","#f59e0b"]];
 const renderText = (t, onTag) => (t || "").split(/(#\w+)/g).map((w, i) =>
   w.startsWith("#") ? <button type="button" className="hashtag" key={i} onClick={() => onTag && onTag(w.slice(1))} title={`See posts with ${w}`}>{w}</button> : w);
 
@@ -24,6 +24,7 @@ export default function Community() {
   const [filter, setFilter] = useState("foryou"); // foryou | following | saved
   const [tag, setTag] = useState("");
   const [reactOpen, setReactOpen] = useState(null);
+  const [chatUnread, setChatUnread] = useState(0);
   const [me, setMe] = useState(null);
   const [modal, setModal] = useState(false);
   const [text, setText] = useState("");
@@ -49,6 +50,7 @@ export default function Community() {
     api.get("/network/people/").then((r) => setPeople(r.data)).catch(() => {});
     api.get("/network/connections/").then((r) => setConnections(r.data)).catch(() => {});
     api.get("/network/me/profile/").then((r) => setMe(r.data)).catch(() => {});
+    api.get("/chat/rooms/").then((r) => setChatUnread((r.data.results || r.data).reduce((n, x) => n + (x.unread_count || 0), 0))).catch(() => {});
   };
   useEffect(() => { load("foryou"); loadSide(); }, []);
   // Notification deep-link: scroll center feed container explicitly
@@ -192,6 +194,7 @@ export default function Community() {
       <aside className="community-left" aria-label="Community menu">
         <nav className="side-menu">
           <button className={filter === "foryou" ? "active" : ""} onClick={() => switchFilter("foryou")}><Icon name="feed" size={18} /> Feed</button>
+          <Link to="/chat"><Icon name="message" size={18} /> Messaging {chatUnread > 0 && <span className="side-badge">{chatUnread}</span>}</Link>
           <Link to="/network"><Icon name="people" size={18} /> People</Link>
           <Link to="/network"><Icon name="people" size={18} /> Friends / Connections {pending.length > 0 && <span className="side-badge">{pending.length}</span>}</Link>
           <Link to="/jobs"><Icon name="briefcase" size={18} /> Jobs &amp; Internships</Link>
@@ -266,26 +269,29 @@ export default function Community() {
               <span title={REACTIONS.map(([k,label]) => `${label}: ${(p.reactions||{})[k]||0}`).join(" · ")}>
                 <Icon name="thumbsup" size={16} /> {p.likes_count} Reactions
                 {REACTIONS.filter(([k]) => (p.reactions||{})[k]).map(([k,label]) =>
-                  <em key={k} className="reaction-count"> {label} {(p.reactions||{})[k]}</em>)}
+                  <em key={k} className="reaction-count" title={label}> {(REACTIONS.find(([x]) => x === k) || [])[2]} {(p.reactions||{})[k]}</em>)}
               </span>
               <span><Icon name="share" size={16} /> {p.reposts_count || 0} Reposts</span>
               <span><Icon name="comment" size={16} /> {p.comments.length} Comments</span>
               <span><Icon name="share" size={16} /> {p.shares_count || 0} Share</span>
               <span><Icon name="bookmark" size={16} /> {p.saves_count || 0} Saved</span>
+              <span title="Post views">👁 {p.views_count || 0} Views</span>
             </div>
             <div className="post-actions">
-              <span className="reaction-wrap">
+              <span className="reaction-wrap" onMouseEnter={() => setReactOpen(p.id)} onMouseLeave={() => setReactOpen(null)}>
                 <button className={`post-action ${p.my_reaction ? "liked" : ""}`} aria-pressed={!!p.my_reaction}
                   aria-haspopup="true" aria-expanded={reactOpen === p.id}
                   onClick={() => setReactOpen(reactOpen === p.id ? null : p.id)}
                   onDoubleClick={() => react(p, "like")}>
-                  <Icon name={(REACTIONS.find(([k]) => k === p.my_reaction) || REACTIONS[0])[2]} size={17} />
+                  <span className="reaction-emoji" aria-hidden="true">{(REACTIONS.find(([k]) => k === p.my_reaction) || REACTIONS[0])[2]}</span>
                   {(REACTIONS.find(([k]) => k === p.my_reaction) || [])[1] || "Like"}</button>
                 {reactOpen === p.id && (
                   <span className="reaction-picker" role="menu" aria-label="Choose reaction">
-                    {REACTIONS.map(([k,label,icon]) => (
-                      <button key={k} type="button" role="menuitem" className={p.my_reaction === k ? "active" : ""}
-                        onClick={() => react(p, k)}><Icon name={icon} size={16} /> {label}</button>))}
+                    {REACTIONS.map(([k,label,emoji,color]) => (
+                      <button key={k} type="button" role="menuitem" title={label} aria-label={label}
+                        className={`reaction-choice ${p.my_reaction === k ? "active" : ""}`} style={{ "--rc": color }}
+                        onClick={() => { react(p, k); setReactOpen(null); }}>
+                        <span className="reaction-circle">{emoji}</span><small>{label}</small></button>))}
                   </span>)}
               </span>
               <button className="post-action" aria-expanded={!!openComments[p.id]}

@@ -54,6 +54,7 @@ class Post(models.Model):
     media_data=models.TextField(blank=True)  # data URI (upload) or YouTube embed URL
     location=models.CharField(max_length=150,blank=True)
     shares_count=models.PositiveIntegerField(default=0)
+    views_count=models.PositiveIntegerField(default=0)
     repost_of=models.ForeignKey('self',null=True,blank=True,on_delete=models.SET_NULL,related_name='reposts')
     class Meta:
         ordering=["-created_at"]
@@ -84,3 +85,8 @@ class PostSave(models.Model):
     user=models.ForeignKey(User,on_delete=models.CASCADE,related_name="saved_posts")
     created_at=models.DateTimeField(auto_now_add=True)
     class Meta: unique_together=("post","user")
+class JobSave(models.Model):
+    job=models.ForeignKey(Job,on_delete=models.CASCADE,related_name="saves")
+    user=models.ForeignKey(User,on_delete=models.CASCADE,related_name="saved_jobs")
+    created_at=models.DateTimeField(auto_now_add=True)
+    class Meta: unique_together=("job","user")

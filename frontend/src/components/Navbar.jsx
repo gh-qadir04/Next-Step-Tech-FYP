@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { TimeLabel } from "./PersonAvatar";
 import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import api from "../api";
 import { useAuth } from "../AuthContext";
@@ -135,7 +136,7 @@ export default function Navbar() {
                         className={`notif-item ${n.is_read ? "" : "unread"}`}
                         onClick={() => openNotification(n)}>
                         {n.is_read ? "✓" : "●"} {n.message}
-                        <span className="notif-time">{new Date(n.created_at).toLocaleString()}</span>
+                        <span className="notif-time"><TimeLabel iso={n.created_at} /></span>
                       </button>
                     ))}
                     <Link to="/notifications" onClick={close}>View all notifications</Link>

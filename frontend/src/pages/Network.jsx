@@ -61,7 +61,7 @@ export default function Network() {
 
   const personCard = (p, extra) => (
     <div className="card person-card" key={p.id}>
-      <PersonAvatar name={p.name} src={p.avatar_url} size={72} />
+      <span className="presence-wrap"><PersonAvatar name={p.name} src={p.avatar_url} size={72} />{p.is_online && <span className="presence-dot" title="Online now" aria-label="Online now" />}</span>
       <h3>{p.name}</h3>
       <p className="muted">{p.headline || p.role}{p.location ? ` · ${p.location}` : ""}</p>
       <p>{(p.skills || []).map((s) => <span className="chip" key={s}>{s}</span>)}</p>

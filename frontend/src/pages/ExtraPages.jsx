@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { TimeLabel } from "../components/PersonAvatar";
 import { Link, useNavigate } from "react-router-dom";
 import { notificationLink } from "../notificationLink";
 import api, { apiError, downloadCsv } from "../api";
@@ -133,7 +134,7 @@ export function NotificationsPage() {
             <span className="icon-tile"><Icon name="bell" /></span>
             <div className="grow">
               <p>{n.message}</p>
-              <p className="muted">{n.type} · {new Date(n.created_at).toLocaleString()}</p>
+              <p className="muted">{n.type} · <TimeLabel iso={n.created_at} /></p>
             </div>
             <button className="btn small secondary" onClick={(e) => { e.stopPropagation(); open(n); }}>Open</button>
             {!n.is_read && <button className="btn small" onClick={(e) => { e.stopPropagation(); markRead(n); }}>Mark read</button>}

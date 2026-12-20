@@ -200,3 +200,31 @@ class LinkedInPackTests(APITestCase):
         self.assertTrue(s["people"])
         s2=self.client.get("/api/network/search/?q=Networking").data
         self.assertTrue(s2["posts"])
+
+class V53Tests(APITestCase):
+    def setUp(self):
+        from django.contrib.auth import get_user_model
+        U=get_user_model()
+        self.a=U.objects.create_user(email="va@x.com",username="va",name="V A",password="x12345678",role="user")
+        self.b=U.objects.create_user(email="vb@x.com",username="vb",name="V B",password="x12345678",role="technician")
+        self.client.force_authenticate(self.b)
+        self.pid=self.client.post("/api/network/feed/",{"text":"hello"},format="json").data["id"]
+        self.jid=self.client.post("/api/network/jobs/",{"title":"Intern","company":"NST","description":"d"},format="json").data["id"]
+        self.client.force_authenticate(self.a)
+    def test_post_views_saved_job_presence(self):
+        feed=self.client.get("/api/network/feed/").data
+        self.assertEqual([x for x in feed if x["id"]==self.pid][0]["views_count"],1)
+        # own post not counted
+        self.client.force_authenticate(self.b)
+        feed=self.client.get("/api/network/feed/").data
+        self.assertEqual([x for x in feed if x["id"]==self.pid][0]["views_count"],1)
+        self.client.force_authenticate(self.a)
+        self.assertTrue(self.client.post(f"/api/network/jobs/{self.jid}/save/").data["saved"])
+        saved=self.client.get("/api/network/jobs/?saved=true").data
+        self.assertEqual([j["id"] for j in saved],[self.jid]); self.assertTrue(saved[0]["saved"])
+        self.assertFalse(self.client.post(f"/api/network/jobs/{self.jid}/save/").data["saved"])
+        people=self.client.get("/api/network/people/").data
+        me=[p for p in people if p["id"]==self.b.id][0]
+        self.assertIn("is_online",me)
+        # b was active recently (feed as b) -> online
+        self.assertTrue(me["is_online"])

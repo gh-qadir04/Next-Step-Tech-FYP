@@ -31,6 +31,7 @@ class User(AbstractUser):
     company = models.CharField(max_length=150, blank=True)
     address = models.CharField(max_length=255, blank=True)
     bio = models.TextField(blank=True)
+    last_seen = models.DateTimeField(null=True, blank=True)  # v53 online presence
 
     # Keep username for Django admin compatibility, but login uses email.
     USERNAME_FIELD = "email"
