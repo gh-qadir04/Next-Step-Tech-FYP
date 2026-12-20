@@ -69,7 +69,7 @@ export default function App() {
       <a className="skip-link" href="#main">Skip to content</a>
       <Navbar />
       <ToastHost />
-      <main id="main" tabIndex={-1}>
+      <main id="main" tabIndex={-1} className={location.pathname === "/community" ? "main-community" : ""}>
       <ErrorBoundary>
       <Suspense fallback={<div className="container page-loading" role="status" aria-live="polite">Loading…</div>}>
       <Routes>
@@ -129,7 +129,7 @@ export default function App() {
           <NavLink to="/profile"><Icon name="users" size={20} />Profile</NavLink>
         </nav>
       )}
-      <footer className="footer">
+      {location.pathname !== "/community" && (<footer className="footer">
         <div className="container footer-grid">
           <div>
             <p className="footer-brand">Next Step <span>Tech</span></p>
@@ -162,7 +162,7 @@ export default function App() {
         <div className="footer-bottom">
           © {new Date().getFullYear()} Next Step Tech. Prices in PKR.
         </div>
-      </footer>
+      </footer>)}
     </>
   );
 }
