@@ -27,6 +27,7 @@ export default function Navbar() {
       .then((res) => setNotifications(res.data.results || res.data)).catch(() => {});
   };
   useEffect(loadNotifications, [user, location.pathname]);
+  useEffect(() => { setOpenMenu(""); setMobileOpen(false); }, [location.pathname]);
   useEffect(() => {  // keep bell unread count fresh
     if (!user) return undefined;
     const id = setInterval(loadNotifications, 30000);
@@ -137,10 +138,13 @@ export default function Navbar() {
                     <Link to="/notifications" onClick={close}>View all notifications</Link>
                   </div>
                 </div>
-                {user.avatar_url
-                  ? <img loading="lazy" decoding="async" className="avatar" src={user.avatar_url} alt="" onError={(e)=>{e.currentTarget.style.display="none";}} />
-                  : <span className="avatar" aria-hidden="true">{initials}</span>}
-                <span className="nav-user">{user.name} ({user.role})</span>
+                <Link className="nav-profile-link" to="/profile" onClick={close}
+                  aria-label={`Open profile of ${user.name}`} title={user.name}>
+                  {user.avatar_url
+                    ? <img loading="lazy" decoding="async" className="avatar" src={user.avatar_url} alt="" onError={(e)=>{e.currentTarget.style.display="none";}} />
+                    : <span className="avatar" aria-hidden="true">{initials}</span>}
+                  <span className="nav-user">{user.name}</span>
+                </Link>
                 <Link className="btn ghost small" to="/profile" onClick={close}>Profile</Link>
                 <button className="btn small" onClick={handleLogout}>Logout</button>
               </>

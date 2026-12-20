@@ -274,10 +274,13 @@ export default function Community() {
             <p className="muted">{me.bio || me.experience}</p>
           </>)}
           <h4>Contact Information</h4>
-          {me?.email && <p className="contact-row"><Icon name="mail" size={16} /> <a href={`mailto:${me.email}`}>{me.email}</a></p>}
+          {me?.email && <p className="contact-row"><Icon name="mail" size={16} /> <a href={`mailto:${me.email}`} title={me.email}>{me.email}</a></p>}
           {me?.phone && <p className="contact-row"><Icon name="phone" size={16} /> {me.phone}</p>}
-          {me?.portfolio_url && <p className="contact-row"><Icon name="globe" size={16} /> <a href={me.portfolio_url} target="_blank" rel="noreferrer">{me.portfolio_url.replace(/^https?:\/\//, "")}</a></p>}
-          <Link to="/profile" className="btn small secondary">Edit profile</Link>
+          {me?.portfolio_url && <p className="contact-row"><Icon name="globe" size={16} /> <a href={me.portfolio_url} target="_blank" rel="noreferrer" title={me.portfolio_url}>{me.portfolio_url.replace(/^https?:\/\//, "")}</a></p>}
+          <div className="profile-card-actions">
+            <Link to="/profile" className="btn small secondary">Edit profile</Link>
+            <Link to="/profile" className="see-more-link">See more</Link>
+          </div>
         </section>
         <section className="card side-card">
           <h3>People also viewed</h3>
@@ -293,6 +296,16 @@ export default function Community() {
           <Link to="/network" className="muted">See all people →</Link>
           {pending.length > 0 && <p className="muted">{pending.length} pending request{pending.length === 1 ? "" : "s"}</p>}
         </section>
+        <footer className="mini-footer" aria-label="Footer">
+          <nav>
+            <Link to="/about">About</Link>
+            <Link to="/help">Help</Link>
+            <Link to="/privacy">Privacy</Link>
+            <Link to="/terms">Terms</Link>
+            <Link to="/contact">Contact</Link>
+          </nav>
+          <p>© {new Date().getFullYear()} Next Step Tech</p>
+        </footer>
       </aside>
 
       {/* Mobile floating Add Post (reachable above bottom nav) */}

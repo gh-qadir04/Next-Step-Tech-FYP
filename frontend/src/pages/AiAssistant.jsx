@@ -136,12 +136,15 @@ export default function AiAssistant() {
   return (
     <div className="container ai-page">
       <PageHeader title="AI Assistant" subtitle="Knowledge-base answers, or general answers from local Phi-3." crumbs={[{label:"Home",to:"/"},{label:"AI Assistant"}]} />{confirmDialog}
-      <p className="ai-status">
-        <span className={`pill ${phi3Ready ? "resolved" : "pending"}`}>
-          {status ? (phi3Ready ? "Phi-3 ready via Ollama" : status.cloud_configured ? "Cloud AI ready" : "Ollama offline — knowledge-base fallback") : "Checking AI…"}
-        </span>{" "}
-        {status && <span className="muted">Model: {status.model} · Semantic search: {status.embed_available ? "ready" : "keyword fallback"}</span>}
-      </p>
+      <div className="ai-status-row">
+        <p className="ai-status">
+          <span className={`pill ${phi3Ready ? "resolved" : "pending"}`}>
+            {status ? (phi3Ready ? "Phi-3 ready via Ollama" : status.cloud_configured ? "Cloud AI ready" : "Ollama offline — knowledge-base fallback") : "Checking AI…"}
+          </span>{" "}
+          {status && <span className="muted">Model: {status.model} · Semantic search: {status.embed_available ? "ready" : "keyword fallback"}</span>}
+        </p>
+        <button type="button" className="btn small secondary ai-clear-btn" onClick={clearHistory}>Clear history</button>
+      </div>
       {loadingHistory && <p className="muted">Loading your saved AI chats…</p>}
       <div className="ai-thread" ref={boxRef}>
         {!hasChat && !loadingHistory && (
@@ -201,25 +204,21 @@ export default function AiAssistant() {
           </div>
         ))}
       </div>
-      <form onSubmit={send} className="ai-composer-v7">
+      <form onSubmit={send} className="ai-composer-v7 ai-composer-v47">
         <textarea value={input} onChange={(e) => setInput(e.target.value)} rows={1}
           placeholder="Write a message…" aria-label="Write a message"
           onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(e); } }} />
-        <div className="ai-composer-bar">
-          <select value={mode} onChange={(e) => setMode(e.target.value)} aria-label="Answer mode"
-            title="Auto: knowledge base when relevant, otherwise general knowledge">
-            <option value="auto">Auto</option>
-            <option value="kb">Knowledge base</option>
-            <option value="general">General knowledge</option>
-          </select>
-          <button type="button" className="btn small secondary" onClick={clearHistory}>Clear history</button>
-          <span className="grow" />
-          {busy
-            ? <button type="button" className="ai-send stop" onClick={stop} aria-label="Stop answering" title="Stop">■</button>
-            : <button type="submit" className="ai-send" disabled={!input.trim()} aria-label="Send message" title="Send">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
-              </button>}
-        </div>
+        <select className="ai-mode-select" value={mode} onChange={(e) => setMode(e.target.value)} aria-label="Answer mode"
+          title="Auto: knowledge base when relevant, otherwise general knowledge">
+          <option value="auto">Auto</option>
+          <option value="kb">Knowledge base</option>
+          <option value="general">General knowledge</option>
+        </select>
+        {busy
+          ? <button type="button" className="ai-send stop" onClick={stop} aria-label="Stop answering" title="Stop">■</button>
+          : <button type="submit" className="ai-send" disabled={!input.trim()} aria-label="Send message" title="Send">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
+            </button>}
       </form>
       <p className="muted ai-note">Phi-3 runs locally. Structured answers can take about a minute on this PC.</p>
     </div>
