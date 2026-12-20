@@ -1947,3 +1947,26 @@ td{color:#1e2b24}
 @media(max-width:760px){.composer-teaser{flex-wrap:wrap}.teaser-input{flex:1 1 160px}}
 .notif-item{display:block;width:100%;text-align:left;background:none;border:0;font:inherit;cursor:pointer;padding:8px 6px;border-radius:8px}
 .notif-item:hover{background:#eef6f0}
+
+/* v36 front-page feed + jobs (LinkedIn-style, fast/accessible) */
+.hero-compact{padding:56px 0 44px}
+.hero-compact h1{font-size:clamp(2rem,5vw,3.4rem);line-height:1.08}
+.home-feed-grid{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(280px,1fr);gap:28px;align-items:start}
+.home-feed,.home-jobs{padding-top:8px}
+.home-post{margin-bottom:16px;text-align:left}
+.home-post-head{display:flex;gap:12px;align-items:center}
+.home-post-head p{margin:2px 0 0;font-size:.9rem}
+.home-post-text{line-height:1.6;color:#24352b;overflow-wrap:anywhere}
+.home-post-media{width:100%;max-height:420px;object-fit:cover;border-radius:14px}
+.home-post-video{aspect-ratio:16/9}.home-post-video iframe{width:100%;height:100%;border:0;border-radius:14px}
+.home-post-stats{display:flex;gap:18px;flex-wrap:wrap;color:#40534a;font-weight:650;border-top:1px solid #e2ece4;padding-top:12px;margin-bottom:0}
+.home-job{margin-bottom:14px;text-align:left}
+.home-job h3{margin:8px 0 4px}
+.job-type-pill{display:inline-block;background:#e6f4ea;color:#0B3D2E;font-weight:800;font-size:.8rem;padding:4px 10px;border-radius:999px}
+.home-job-skills{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:0}
+@media(max-width:900px){.home-feed-grid{grid-template-columns:1fr}}
+/* v36 classic icons alignment */
+.icon{flex:none;vertical-align:-3px}
+.side-menu a,.side-menu button,.post-action,.post-stats span,.home-post-stats span,.contact-row,.public-pill{display:inline-flex;align-items:center;gap:8px}
+.side-menu a,.side-menu button{display:flex}
+.add-icons button,.composer-icon,.connect-plus,.modal-close{display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px}

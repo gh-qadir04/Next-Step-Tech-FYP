@@ -139,3 +139,16 @@ class NetworkTests(APITestCase):
         self.assertGreaterEqual(len(unread),1)
         self.assertEqual(self.client.post(f"/api/notifications/{note.id}/mark_read/").status_code,200)
         note.refresh_from_db(); self.assertTrue(note.is_read)
+
+class HomePreviewTests(APITestCase):
+    def test_public_home_preview_posts_and_jobs_no_email(self):
+        from django.contrib.auth import get_user_model
+        from .models import Post, Job
+        u=get_user_model().objects.create_user(email="hp@x.com",username="hp",name="HP Tech",password="x",role="technician")
+        Post.objects.create(author=u,text="Hello #IT")
+        Job.objects.create(posted_by=u,title="IT Support Intern",company="NST",job_type="Internship")
+        r=self.client.get("/api/network/home-preview/")  # no auth
+        self.assertEqual(r.status_code,200)
+        self.assertEqual(r.data["posts"][0]["author_name"],"HP Tech")
+        self.assertEqual(r.data["jobs"][0]["job_type"],"Internship")
+        self.assertNotIn("hp@x.com",str(r.data))

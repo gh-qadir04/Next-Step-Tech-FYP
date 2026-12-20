@@ -1,7 +1,7 @@
 from django.urls import path
 from . import views
 urlpatterns=[
- path("people/",views.people), path("people/<int:user_id>/",views.person_detail),
+ path("home-preview/",views.home_preview), path("people/",views.people), path("people/<int:user_id>/",views.person_detail),
  path("me/profile/",views.my_profile), path("connections/",views.connections),
  path("connect/<int:user_id>/",views.connect),
  path("connections/<int:conn_id>/<str:action>/",views.connection_action),

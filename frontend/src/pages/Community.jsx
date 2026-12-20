@@ -4,6 +4,7 @@ import PersonAvatar, { timeAgo } from "../components/PersonAvatar";
 import api, { apiError } from "../api";
 import { useAuth } from "../AuthContext";
 import { toast } from "../components/Toast";
+import { Icon } from "../components/Icons";
 
 const EMOJIS = ["😊","👍","🎉","💡","🔧","💻","🚀","❤️","👏","🤔"];
 const renderText = (t) => (t || "").split(/(#\w+)/g).map((w, i) =>
@@ -135,15 +136,15 @@ export default function Community() {
       {/* Left sidebar */}
       <aside className="community-left" aria-label="Community menu">
         <nav className="side-menu">
-          <button className={filter === "foryou" ? "active" : ""} onClick={() => switchFilter("foryou")}>🏠 Feed</button>
-          <Link to="/network">👤 People</Link>
-          <Link to="/network">👥 Friends / Connections {pending.length > 0 && <span className="side-badge">{pending.length}</span>}</Link>
-          <Link to="/jobs">💼 Jobs &amp; Internships</Link>
-          <button className={filter === "saved" ? "active" : ""} onClick={() => switchFilter("saved")}>🔖 Saved posts</button>
-          <Link to="/settings">⚙️ Settings</Link>
-          <Link to="/help">❓ Help &amp; Support</Link>
+          <button className={filter === "foryou" ? "active" : ""} onClick={() => switchFilter("foryou")}><Icon name="feed" size={18} /> Feed</button>
+          <Link to="/network"><Icon name="people" size={18} /> People</Link>
+          <Link to="/network"><Icon name="people" size={18} /> Friends / Connections {pending.length > 0 && <span className="side-badge">{pending.length}</span>}</Link>
+          <Link to="/jobs"><Icon name="briefcase" size={18} /> Jobs &amp; Internships</Link>
+          <button className={filter === "saved" ? "active" : ""} onClick={() => switchFilter("saved")}><Icon name="bookmark" size={18} /> Saved posts</button>
+          <Link to="/settings"><Icon name="settings" size={18} /> Settings</Link>
+          <Link to="/help"><Icon name="help" size={18} /> Help &amp; Support</Link>
         </nav>
-        <button className="btn add-post-btn" onClick={() => setModal(true)}>Add New Post <span aria-hidden="true">+</span></button>
+        <button className="btn add-post-btn" onClick={() => setModal(true)}>Add New Post <Icon name="plus" size={18} /></button>
       </aside>
 
       {/* Center feed */}
@@ -159,8 +160,8 @@ export default function Community() {
           <PersonAvatar name={user?.name} src={user?.avatar_url} size={46} />
           <button className="teaser-input" onClick={() => setModal(true)}>What's on your mind right now?</button>
           <button className="composer-icon" aria-label="Add emoji" title="Emoji"
-            onClick={() => { setShowEmoji(true); setModal(true); }}>😊</button>
-          <button className="btn small composer-post" onClick={() => setModal(true)}>Post ➤</button>
+            onClick={() => { setShowEmoji(true); setModal(true); }}><Icon name="smile" size={20} /></button>
+          <button className="btn small composer-post" onClick={() => setModal(true)}>Post <Icon name="send" size={15} /></button>
         </div>
 
         {error && <div className="error" role="alert">{error} <button className="btn small secondary" onClick={() => load()}>Retry</button></div>}
@@ -176,10 +177,10 @@ export default function Community() {
               <PersonAvatar name={p.author_name} src={p.author_avatar} size={52} />
               <div className="post-author">
                 <strong>{p.author_name}</strong>
-                <span className="muted">{p.author_headline || p.author_role} · {timeAgo(p.created_at)}{p.location ? ` · 📍 ${p.location}` : ""}</span>
+                <span className="muted">{p.author_headline || p.author_role} · {timeAgo(p.created_at)}{p.location ? ` · ${p.location}` : ""}</span>
               </div>
               {p.author !== user?.id &&
-                <button className="btn small secondary" onClick={() => message(p.author)}>Message</button>}
+                <button className="btn small secondary" onClick={() => message(p.author)}><Icon name="message" size={15} /> Message</button>}
               {(p.author === user?.id || user?.role === "admin") &&
                 <button className="btn small secondary" onClick={() => remove(p)}>Delete</button>}
             </header>
@@ -194,19 +195,19 @@ export default function Community() {
                 allow="accelerometer; autoplay; encrypted-media; picture-in-picture" allowFullScreen /></div>}
 
             <div className="post-stats muted">
-              <span>♥ {p.likes_count} Likes</span>
-              <span>💬 {p.comments.length} Comments</span>
-              <span>↗ {p.shares_count || 0} Share</span>
-              <span>🔖 {p.saves_count || 0} Saved</span>
+              <span><Icon name="thumbsup" size={16} /> {p.likes_count} Likes</span>
+              <span><Icon name="comment" size={16} /> {p.comments.length} Comments</span>
+              <span><Icon name="share" size={16} /> {p.shares_count || 0} Share</span>
+              <span><Icon name="bookmark" size={16} /> {p.saves_count || 0} Saved</span>
             </div>
             <div className="post-actions">
               <button className={`post-action ${p.liked ? "liked" : ""}`} aria-pressed={p.liked}
-                onClick={() => toggleLike(p)}>{p.liked ? "♥ Liked" : "♡ Like"}</button>
+                onClick={() => toggleLike(p)}><Icon name="thumbsup" size={17} /> {p.liked ? "Liked" : "Like"}</button>
               <button className="post-action" aria-expanded={!!openComments[p.id]}
-                onClick={() => setOpenComments({ ...openComments, [p.id]: !openComments[p.id] })}>💬 Comment</button>
-              <button className="post-action" onClick={() => share(p)}>↗ Share</button>
+                onClick={() => setOpenComments({ ...openComments, [p.id]: !openComments[p.id] })}><Icon name="comment" size={17} /> Comment</button>
+              <button className="post-action" onClick={() => share(p)}><Icon name="share" size={17} /> Share</button>
               <button className={`post-action ${p.saved ? "liked" : ""}`} aria-pressed={p.saved}
-                onClick={() => toggleSave(p)}>{p.saved ? "🔖 Saved" : "🔖 Save"}</button>
+                onClick={() => toggleSave(p)}><Icon name="bookmark" size={17} /> {p.saved ? "Saved" : "Save"}</button>
             </div>
 
             <div className="comment-box">
@@ -242,7 +243,7 @@ export default function Community() {
             <span className="online-dot" aria-label="Online" title="Online" />
           </div>
           <h3>{me?.name || user?.name}</h3>
-          <p className="muted profile-headline">{me?.headline || user?.role}{me?.location ? ` · 📍 ${me.location}` : ""}</p>
+          <p className="muted profile-headline">{me?.headline || user?.role}{me?.location ? ` · ${me.location}` : ""}</p>
           <div className="profile-stats">
             <div><strong>{me?.posts_count ?? 0}</strong><span>Posts</span></div>
             <div><strong>{me?.connections_count ?? accepted.length}</strong><span>Connections</span></div>
@@ -253,9 +254,9 @@ export default function Community() {
             <p className="muted">{me.bio || me.experience}</p>
           </>)}
           <h4>Contact Information</h4>
-          {me?.email && <p className="contact-row">✉️ <a href={`mailto:${me.email}`}>{me.email}</a></p>}
-          {me?.phone && <p className="contact-row">📞 {me.phone}</p>}
-          {me?.portfolio_url && <p className="contact-row">🌐 <a href={me.portfolio_url} target="_blank" rel="noreferrer">{me.portfolio_url.replace(/^https?:\/\//, "")}</a></p>}
+          {me?.email && <p className="contact-row"><Icon name="mail" size={16} /> <a href={`mailto:${me.email}`}>{me.email}</a></p>}
+          {me?.phone && <p className="contact-row"><Icon name="phone" size={16} /> {me.phone}</p>}
+          {me?.portfolio_url && <p className="contact-row"><Icon name="globe" size={16} /> <a href={me.portfolio_url} target="_blank" rel="noreferrer">{me.portfolio_url.replace(/^https?:\/\//, "")}</a></p>}
           <Link to="/profile" className="btn small secondary">Edit profile</Link>
         </section>
         <section className="card side-card">
@@ -266,7 +267,7 @@ export default function Community() {
               <PersonAvatar name={p.name} src={p.avatar_url} size={42} />
               <div className="suggest-main"><strong>{p.name}</strong>
                 <small className="muted">{p.headline || p.role}</small></div>
-              <button className="connect-plus" aria-label={`Connect with ${p.name}`} onClick={() => connect(p)}>+</button>
+              <button className="connect-plus" aria-label={`Connect with ${p.name}`} onClick={() => connect(p)}><Icon name="plus" size={18} /></button>
             </div>
           ))}
           <Link to="/network" className="muted">See all people →</Link>
@@ -281,12 +282,12 @@ export default function Community() {
           <div className="create-post-modal" onClick={(e) => e.stopPropagation()}>
             <header className="modal-head">
               <h2>Create post</h2>
-              <button className="modal-close" aria-label="Close" onClick={() => setModal(false)}>✕</button>
+              <button className="modal-close" aria-label="Close" onClick={() => setModal(false)}><Icon name="x" size={18} /></button>
             </header>
             <div className="modal-author">
               <PersonAvatar name={user?.name} src={user?.avatar_url} size={46} />
               <div><strong>{user?.name}</strong>
-                <span className="public-pill">🌐 Public</span></div>
+                <span className="public-pill"><Icon name="globe" size={14} /> Public</span></div>
             </div>
             <textarea rows={4} autoFocus value={text} onChange={(e) => setText(e.target.value)}
               placeholder="Share an IT tip, question or update… #hashtag" aria-label="Write a post" />
@@ -312,10 +313,10 @@ export default function Community() {
             <div className="add-to-post">
               <span>Add to your post</span>
               <div className="add-icons">
-                <button type="button" title="Photo / Video" aria-label="Add photo or video" onClick={() => fileRef.current?.click()}>🖼️</button>
-                <button type="button" title="Tag people" aria-label="Tag people" onClick={() => navigate("/network")}>👥</button>
-                <button type="button" title="Feeling / emoji" aria-label="Add emoji" onClick={() => setShowEmoji(!showEmoji)}>😊</button>
-                <button type="button" title="Location" aria-label="Add location" onClick={() => setShowLocation(!showLocation)}>📍</button>
+                <button type="button" title="Photo / Video" aria-label="Add photo or video" onClick={() => fileRef.current?.click()}><Icon name="camera" size={20} /></button>
+                <button type="button" title="Tag people" aria-label="Tag people" onClick={() => navigate("/network")}><Icon name="people" size={20} /></button>
+                <button type="button" title="Feeling / emoji" aria-label="Add emoji" onClick={() => setShowEmoji(!showEmoji)}><Icon name="smile" size={20} /></button>
+                <button type="button" title="Location" aria-label="Add location" onClick={() => setShowLocation(!showLocation)}><Icon name="pin" size={20} /></button>
                 <button type="button" title="GIF (use photo upload)" aria-label="Add GIF" onClick={() => fileRef.current?.click()}>GIF</button>
               </div>
             </div>

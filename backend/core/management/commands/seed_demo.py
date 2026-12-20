@@ -341,20 +341,44 @@ class Command(BaseCommand):
                 u.save(update_fields=["phone"])
 
 
-        # v31 LinkedIn-style demo data
+        # v36 LinkedIn-style demo data: profiles, posts, internships + jobs
         admin = users["admin@nextstep.tech"]
-        for u, headline, skills, loc in [
-            (tech, "IT Support Technician", "Networking, Windows, Hardware", "Bahawalpur"),
-            (client, "Business Owner", "Management, Cloud", "Bahawalpur"),
-            (admin, "Platform Administrator", "Django, React, PostgreSQL", "Pakistan"),
+        for u, headline, skills, loc, exp in [
+            (tech, "IT Support Technician | Networking & Windows", "Networking, Windows, Hardware", "Bahawalpur", "Helping offices stay connected — Wi-Fi, VPN and hardware support."),
+            (tech2, "Cloud & Web Technician | Django, React", "Django, React, Cloud, PostgreSQL", "Bahawalpur", "Building fast web apps and migrating teams to the cloud."),
+            (client, "Business Owner | Next Step Tech client", "Management, Cloud", "Bahawalpur", "Running a growing business on reliable IT support."),
+            (client2, "Operations Manager", "Operations, Security, Backup", "Pakistan", "Focused on secure, backed-up, always-on operations."),
+            (admin, "Platform Administrator | Next Step Tech", "Django, React, PostgreSQL", "Pakistan", "Building the Next Step Tech services + professional network platform."),
         ]:
-            ProfessionalProfile.objects.update_or_create(user=u, defaults={"headline": headline, "skills": skills, "location": loc, "experience": "Next Step Tech team member."})
-        Connection.objects.get_or_create(from_user=client, to_user=tech, defaults={"status": "accepted"})
-        Endorsement.objects.get_or_create(endorser=client, endorsed=tech, skill="Networking")
-        Recommendation.objects.get_or_create(author=client, subject=tech, text="Bilal solved our network issue quickly and professionally.")
-        Job.objects.get_or_create(title="IT Support Intern", company="Next Step Tech", defaults={"posted_by": admin, "location": "Bahawalpur", "job_type": "Internship", "description": "Help users, learn ticketing and networking.", "skills": "Windows, Networking"})
-        Job.objects.get_or_create(title="Junior Web Developer", company="Next Step Tech", defaults={"posted_by": admin, "location": "Remote", "job_type": "Full-time", "description": "Build React and Django features.", "skills": "React, Django, PostgreSQL"})
-        Post.objects.get_or_create(author=tech, text="Tip: restart your router and check cable connections before opening a Wi-Fi ticket — it fixes many slow network cases.")
+            ProfessionalProfile.objects.update_or_create(user=u, defaults={"headline": headline, "skills": skills, "location": loc, "experience": exp})
+        for a,b in [(client,tech),(client,admin),(client2,tech2),(tech,tech2),(client2,tech)]:
+            Connection.objects.get_or_create(from_user=a, to_user=b, defaults={"status": "accepted"})
+        for endorser, endorsed, skill in [(client,tech,"Networking"),(client2,tech2,"Cloud"),(tech,tech2,"Django"),(admin,tech,"Windows")]:
+            Endorsement.objects.get_or_create(endorser=endorser, endorsed=endorsed, skill=skill)
+        for author, subject, text in [
+            (client, tech, "Bilal solved our network issue quickly and professionally."),
+            (client2, tech2, "Sara migrated our backups to the cloud with zero downtime. Highly recommended."),
+        ]:
+            Recommendation.objects.get_or_create(author=author, subject=subject, text=text)
+        for title, company, loc, jtype, desc, skills in [
+            ("IT Support Intern", "Next Step Tech", "Bahawalpur", "Internship", "Help users, learn ticketing, networking and Windows support with our technicians.", "Windows, Networking, Communication"),
+            ("Web Development Intern", "Next Step Tech", "Remote", "Internship", "Build React and Django features, learn Git, APIs and deployment.", "React, Django, Git"),
+            ("Cybersecurity Intern", "Next Step Tech", "Bahawalpur", "Internship", "Assist with security audits, phishing awareness and firewall checks.", "Security, Networking, Linux"),
+            ("Junior Web Developer", "Next Step Tech", "Remote", "Full-time", "Build React and Django features for our services platform.", "React, Django, PostgreSQL"),
+            ("Network Technician", "Next Step Tech", "Bahawalpur", "Full-time", "Install and support office Wi-Fi, routers, VPN and structured cabling.", "Networking, Wi-Fi, VPN"),
+            ("Help Desk Support Officer", "Next Step Tech", "Pakistan", "Full-time", "First-line support by chat and ticket, SLA tracking and user training.", "Support, Windows, Communication"),
+        ]:
+            Job.objects.update_or_create(title=title, company=company, defaults={"posted_by": admin, "location": loc, "job_type": jtype, "description": desc, "skills": skills, "is_open": True})
+        demo_posts = [
+            (admin, "Welcome to Next Step Tech Community! Connect with technicians, share IT tips, find internships and jobs — all in one place. #NextStepTech #ITSupport #Community", "", ""),
+            (tech, "Tip: restart your router and check cable connections before opening a Wi-Fi ticket — it fixes many slow network cases. Still stuck? Open a ticket and we will help. #Networking #WiFi #TechTip", "", ""),
+            (tech2, "We migrated a client to cloud backup this week — automated nightly backups, tested restore, zero downtime. Is your business data protected? #Cloud #Backup #Django", "", ""),
+            (client, "Great experience with Next Step Tech — our office Wi-Fi issue was solved the same day and the technician explained everything clearly. Highly recommended! #CustomerSuccess #ITSupport", "", ""),
+            (client2, "Hiring alert: internships are open in IT Support, Web Development and Cybersecurity. Students, apply from the Jobs page and connect with our team! #Internship #Jobs #Bahawalpur", "", ""),
+            (admin, "New on the platform: professional profiles, connections, endorsements, community posts with photo/video, and direct chat. Update your profile and start connecting! #LinkedInStyle #ProfessionalNetwork", "", ""),
+        ]
+        for author, text, mtype, mdata in demo_posts:
+            Post.objects.update_or_create(author=author, text=text, defaults={"media_type": mtype, "media_data": mdata, "location": "Bahawalpur"})
         self.stdout.write(
             f"demo data: {Ticket.objects.count()} tickets, "
             f"{ServiceRequest.objects.count()} service requests, "

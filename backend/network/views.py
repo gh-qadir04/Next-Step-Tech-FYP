@@ -2,7 +2,7 @@ from django.contrib.auth import get_user_model
 from django.db.models import Q
 from django.shortcuts import get_object_or_404
 from rest_framework.decorators import api_view, permission_classes
-from rest_framework.permissions import IsAuthenticated
+from rest_framework.permissions import IsAuthenticated, AllowAny
 from rest_framework.response import Response
 from .models import *
 from .serializers import person, ProfileSerializer, JobSerializer, PostSerializer
@@ -218,3 +218,21 @@ def save_post(request,post_id):
 def share_post(request,post_id):
     p=get_object_or_404(Post,id=post_id); p.shares_count+=1; p.save(update_fields=["shares_count"])
     return Response({"shares_count":p.shares_count})
+
+
+@api_view(["GET"])
+@permission_classes([AllowAny])
+def home_preview(request):
+    """Public front-page preview: latest posts + open jobs (no emails/private data)."""
+    posts=Post.objects.select_related("author","author__professional").prefetch_related("likes","comments")[:6]
+    jobs=Job.objects.filter(is_open=True).select_related("posted_by")[:6]
+    return Response({
+      "posts":[{"id":x.id,"author_name":x.author.name,"author_role":x.author.role,
+        "author_headline":getattr(getattr(x.author,"professional",None),"headline",""),
+        "author_avatar":x.author.avatar_data or None,"text":x.text,"media_type":x.media_type,
+        "media_url":x.media_data if x.media_type=="youtube" else (x.media_data if len(x.media_data or "")<400000 else ""),
+        "location":x.location,"created_at":x.created_at,"likes_count":x.likes.count(),
+        "comments_count":x.comments.count(),"shares_count":x.shares_count} for x in posts],
+      "jobs":[{"id":j.id,"title":j.title,"company":j.company,"location":j.location,
+        "job_type":j.job_type,"description":j.description,"skills":j.skills,
+        "posted_by_name":j.posted_by.name,"created_at":j.created_at} for j in jobs]})
