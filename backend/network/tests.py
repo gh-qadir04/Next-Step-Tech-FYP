@@ -63,3 +63,12 @@ class NetworkTests(APITestCase):
         big=SimpleUploadedFile("big.png",b"0"*(5*1024*1024+1),content_type="image/png")
         self.assertEqual(self.client.post("/api/network/feed/",{"text":"big","media":big},format="multipart").status_code,400)
         self.assertEqual(self.client.post("/api/network/feed/",{"media_url":"https://example.com/v"},format="json").status_code,400)
+    def test_feed_save_share_location(self):
+        p=self.client.post("/api/network/feed/",{"text":"Save me #it","location":"Bahawalpur"},format="json")
+        self.assertEqual(p.status_code,201); self.assertEqual(p.data["location"],"Bahawalpur")
+        pid=p.data["id"]
+        r=self.client.post(f"/api/network/feed/{pid}/save/"); self.assertTrue(r.data["saved"]); self.assertEqual(r.data["saves_count"],1)
+        self.assertEqual(len(self.client.get("/api/network/feed/?saved=true").data),1)
+        r=self.client.post(f"/api/network/feed/{pid}/share/"); self.assertEqual(r.data["shares_count"],1)
+        r=self.client.post(f"/api/network/feed/{pid}/save/"); self.assertFalse(r.data["saved"])
+        self.assertEqual(len(self.client.get("/api/network/feed/?saved=true").data),0)

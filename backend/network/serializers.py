@@ -24,9 +24,13 @@ class PostSerializer(serializers.ModelSerializer):
     def get_author_avatar(self,o): return o.author.avatar_data or None
     media_url=serializers.CharField(source="media_data",read_only=True)
     likes_count=serializers.SerializerMethodField(); liked=serializers.SerializerMethodField()
+    saves_count=serializers.SerializerMethodField(); saved=serializers.SerializerMethodField()
     comments=serializers.SerializerMethodField()
     def get_likes_count(self,o): return o.likes.count()
     def get_liked(self,o):
         u=self.context.get("user"); return bool(u and o.likes.filter(user=u).exists())
+    def get_saves_count(self,o): return o.saves.count()
+    def get_saved(self,o):
+        u=self.context.get("user"); return bool(u and o.saves.filter(user=u).exists())
     def get_comments(self,o): return [{"id":c.id,"author":c.author_id,"author_name":c.author.name,"author_avatar":c.author.avatar_data or None,"text":c.text,"created_at":c.created_at} for c in o.comments.all()]
-    class Meta: model=Post; fields=["id","author","author_name","author_role","author_headline","author_avatar","text","media_type","media_url","created_at","likes_count","liked","comments"]; read_only_fields=["id","author","created_at"]
+    class Meta: model=Post; fields=["id","author","author_name","author_role","author_headline","author_avatar","text","media_type","media_url","created_at","location","shares_count","likes_count","liked","saves_count","saved","comments"]; read_only_fields=["id","author","created_at"]

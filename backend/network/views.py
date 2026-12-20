@@ -157,9 +157,11 @@ def feed(request):
         media_type,media_data,err=_post_media(request)
         if err: return err
         if not text and not media_type: return Response({"detail":"Write something or add a photo/video."},400)
-        p=Post.objects.create(author=request.user,text=text,media_type=media_type,media_data=media_data)
+        p=Post.objects.create(author=request.user,text=text,media_type=media_type,media_data=media_data,location=(request.data.get("location") or "").strip()[:150])
         return Response(PostSerializer(p,context={"user":request.user}).data,201)
-    return Response(PostSerializer(Post.objects.select_related("author").prefetch_related("likes","comments__author")[:50],many=True,context={"user":request.user}).data)
+    qs=Post.objects.select_related("author").prefetch_related("likes","saves","comments__author")
+    if request.query_params.get("saved")=="true": qs=qs.filter(saves__user=request.user)
+    return Response(PostSerializer(qs[:50],many=True,context={"user":request.user}).data)
 
 @api_view(["POST"])
 @permission_classes([IsAuthenticated])
@@ -182,3 +184,16 @@ def delete_post(request,post_id):
     p=get_object_or_404(Post,id=post_id)
     if p.author!=request.user and request.user.role!="admin": return Response({"detail":"Only author/admin."},403)
     p.delete(); return Response(status=204)
+
+@api_view(["POST"])
+@permission_classes([IsAuthenticated])
+def save_post(request,post_id):
+    p=get_object_or_404(Post,id=post_id); s,created=PostSave.objects.get_or_create(post=p,user=request.user)
+    if not created: s.delete()
+    return Response({"saved":created,"saves_count":p.saves.count()})
+
+@api_view(["POST"])
+@permission_classes([IsAuthenticated])
+def share_post(request,post_id):
+    p=get_object_or_404(Post,id=post_id); p.shares_count+=1; p.save(update_fields=["shares_count"])
+    return Response({"shares_count":p.shares_count})

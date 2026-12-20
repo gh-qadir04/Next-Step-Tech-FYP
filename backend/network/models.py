@@ -48,6 +48,8 @@ class Post(models.Model):
     text=models.TextField(blank=True); created_at=models.DateTimeField(auto_now_add=True)
     media_type=models.CharField(max_length=20,blank=True)  # image | video | youtube
     media_data=models.TextField(blank=True)  # data URI (upload) or YouTube embed URL
+    location=models.CharField(max_length=150,blank=True)
+    shares_count=models.PositiveIntegerField(default=0)
     class Meta: ordering=["-created_at"]
 class PostLike(models.Model):
     post=models.ForeignKey(Post,on_delete=models.CASCADE,related_name="likes")
@@ -58,3 +60,8 @@ class Comment(models.Model):
     author=models.ForeignKey(User,on_delete=models.CASCADE); text=models.TextField()
     created_at=models.DateTimeField(auto_now_add=True)
     class Meta: ordering=["created_at"]
+class PostSave(models.Model):
+    post=models.ForeignKey(Post,on_delete=models.CASCADE,related_name="saves")
+    user=models.ForeignKey(User,on_delete=models.CASCADE,related_name="saved_posts")
+    created_at=models.DateTimeField(auto_now_add=True)
+    class Meta: unique_together=("post","user")
