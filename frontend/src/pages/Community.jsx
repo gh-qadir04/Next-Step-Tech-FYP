@@ -149,7 +149,7 @@ export default function Community() {
 
   const accepted = connections.filter((c) => c.status === "accepted");
   const pending = connections.filter((c) => c.status === "pending");
-  const suggestions = people.filter((p) => p.status === "none").slice(0, 5);
+  const suggestions = people.filter((p) => p.status === "none").slice(0, 3);
 
   return (
     <div className="container community-layout">
@@ -259,7 +259,7 @@ export default function Community() {
       <aside className="community-right" aria-label="Your profile and suggestions">
         <section className="card side-card profile-card">
           <div className="profile-avatar-wrap">
-            <PersonAvatar name={me?.name || user?.name} src={me?.avatar_url || user?.avatar_url} size={92} />
+            <PersonAvatar name={me?.name || user?.name} src={me?.avatar_url || user?.avatar_url} size={76} />
             <span className="online-dot" aria-label="Online" title="Online" />
           </div>
           <h3>{me?.name || user?.name}</h3>
@@ -280,7 +280,7 @@ export default function Community() {
           <Link to="/profile" className="btn small secondary">Edit profile</Link>
         </section>
         <section className="card side-card">
-          <h3>People you may know</h3>
+          <h3>People also viewed</h3>
           {suggestions.length === 0 && <p className="muted">No new suggestions.</p>}
           {suggestions.map((p) => (
             <div className="suggest-row" key={p.id}>
