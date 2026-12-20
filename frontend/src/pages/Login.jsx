@@ -7,7 +7,7 @@ import { apiError } from "../api";
 const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID || "";
 
 export default function Login() {
-  const { login, googleLogin, requestEmailCode, verifyEmailCode } = useAuth();
+  const { login, googleLogin } = useAuth();
   const navigate = useNavigate();
   const googleBtn = useRef(null);
   const [email, setEmail] = useState("");
@@ -15,10 +15,6 @@ export default function Login() {
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  const [codeEmail, setCodeEmail] = useState("");
-  const [code, setCode] = useState("");
-  const [codeMsg, setCodeMsg] = useState("");
-  const [codeBusy, setCodeBusy] = useState(false);
 
   const go = (user) => navigate(user.role === "admin" ? "/admin" : "/dashboard");
 
@@ -55,23 +51,6 @@ export default function Login() {
     finally { setBusy(false); }
   };
 
-  const sendCode = async () => {
-    setError(""); setCodeMsg(""); setCodeBusy(true);
-    try {
-      const data = await requestEmailCode(codeEmail.trim());
-      setCodeMsg(data.dev_code
-        ? `Local code: ${data.dev_code}`
-        : "Code sent. Check your Gmail inbox.");
-    } catch (err) { setError(apiError(err, "Could not send code.")); }
-    finally { setCodeBusy(false); }
-  };
-
-  const verifyCode = async () => {
-    setError(""); setCodeBusy(true);
-    try { go(await verifyEmailCode(codeEmail.trim(), code.trim())); }
-    catch (err) { setError(apiError(err, "Invalid or expired code.")); }
-    finally { setCodeBusy(false); }
-  };
 
   return (
     <div className="container auth-split">
@@ -107,22 +86,6 @@ export default function Login() {
       <p><Link to="/forgot-password">Forgot password?</Link></p>
       <p>No account? <Link to="/register">Register here</Link>.</p>
 
-      <div className="card">
-        <strong>Login with Gmail code</strong>
-        <p className="muted">We email you a 6-digit code. No password needed.</p>
-        {codeMsg && <div className="success" role="status">{codeMsg}</div>}
-        <div className="field"><label htmlFor="code-email">Gmail address</label>
-          <input id="code-email" type="email" autoComplete="email" placeholder="you@gmail.com"
-            value={codeEmail} onChange={(e) => setCodeEmail(e.target.value)} /></div>
-        <button className="btn small secondary" type="button" disabled={codeBusy || !codeEmail.trim()}
-          onClick={sendCode}>{codeBusy ? "Please wait…" : "Send code"}</button>
-        <div className="field"><label htmlFor="login-code">6-digit code</label>
-          <input id="login-code" inputMode="numeric" autoComplete="one-time-code"
-            maxLength={6} placeholder="123456"
-            value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))} /></div>
-        <button className="btn" type="button" disabled={codeBusy || code.length !== 6}
-          onClick={verifyCode}>Verify &amp; login</button>
-      </div>
 
       </section>
     </div>
