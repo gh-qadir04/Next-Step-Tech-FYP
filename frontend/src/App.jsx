@@ -121,9 +121,8 @@ export default function App() {
         <div className="container footer-grid">
           <div>
             <p className="footer-brand">Next Step <span>Tech</span></p>
-            <p>IT services and support in one place.<br />
-              Support: <a href="mailto:support@nextstep.tech">support@nextstep.tech</a><br />
-              Mon–Sat, 9:00 AM – 6:00 PM (PKT)</p>
+            <p><a href="mailto:support@nextstep.tech">support@nextstep.tech</a><br />
+              Mon–Sat, 9 AM – 6 PM (PKT)</p>
           </div>
           <nav aria-label="Services">
             <h3>Services</h3>
@@ -138,7 +137,6 @@ export default function App() {
             <Link to="/chat">Live chat</Link>
             <Link to="/ai">AI Assistant</Link>
             <Link to="/help">Help Center</Link>
-            <Link to="/status">System Status</Link>
             <Link to="/faq">FAQ</Link>
           </nav>
           <nav aria-label="Company">
@@ -147,13 +145,10 @@ export default function App() {
             <Link to="/contact">Contact</Link>
             <Link to="/privacy">Privacy policy</Link>
             <Link to="/terms">Terms of service</Link>
-            <Link to="/saved">Saved services</Link>
-            <Link to="/settings">Settings</Link>
           </nav>
         </div>
         <div className="footer-bottom">
-          © {new Date().getFullYear()} Next Step Tech — IT Service Management Platform.
-          Prices in PKR.
+          © {new Date().getFullYear()} Next Step Tech. Prices in PKR.
         </div>
       </footer>
     </>

@@ -136,7 +136,7 @@ export default function Navbar() {
                   </div>
                 </div>
                 {user.avatar_url
-                  ? <img className="avatar" src={user.avatar_url} alt="" onError={(e)=>{e.currentTarget.style.display="none";}} />
+                  ? <img loading="lazy" decoding="async" className="avatar" src={user.avatar_url} alt="" onError={(e)=>{e.currentTarget.style.display="none";}} />
                   : <span className="avatar" aria-hidden="true">{initials}</span>}
                 <span className="nav-user">{user.name} ({user.role})</span>
                 <Link className="btn ghost small" to="/profile" onClick={close}>Profile</Link>

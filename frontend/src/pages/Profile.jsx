@@ -90,7 +90,7 @@ export default function Profile() {
             <label>Profile picture</label>
             <div className="profile-avatar-row">
               {avatarPreview && !removeAvatar
-                ? <img className="avatar avatar-large" src={avatarPreview} alt="Your profile" onError={(e)=>{e.currentTarget.style.display="none";}} />
+                ? <img loading="lazy" decoding="async" className="avatar avatar-large" src={avatarPreview} alt="Your profile" onError={(e)=>{e.currentTarget.style.display="none";}} />
                 : <span className="avatar avatar-large" aria-hidden="true">{initials}</span>}
               <span>
                 <input type="file" accept="image/png,image/jpeg,image/gif,image/webp"
