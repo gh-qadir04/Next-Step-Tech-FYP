@@ -6,6 +6,7 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from .models import *
 from .serializers import person, ProfileSerializer, JobSerializer, PostSerializer
+from notifications.utils import notify
 User=get_user_model()
 
 def conn_status(me,other):
@@ -31,7 +32,11 @@ def my_profile(request):
     p,_=ProfessionalProfile.objects.get_or_create(user=request.user)
     if request.method=="PUT":
         s=ProfileSerializer(p,data=request.data,partial=True); s.is_valid(raise_exception=True); s.save()
-    return Response({**person(request.user),**ProfileSerializer(p).data})
+    accepted=Connection.objects.filter(status="accepted").filter(Q(from_user=request.user)|Q(to_user=request.user)).count()
+    return Response({**person(request.user),**ProfileSerializer(p).data,
+        "email":request.user.email,"phone":request.user.phone,
+        "posts_count":request.user.community_posts.count(),
+        "connections_count":accepted,"following_count":accepted})
 
 @api_view(["GET"])
 @permission_classes([IsAuthenticated])
@@ -59,6 +64,7 @@ def connect(request,user_id):
     if Connection.objects.filter(Q(from_user=request.user,to_user=other)|Q(from_user=other,to_user=request.user)).exists():
         return Response({"detail":"Connection already exists."},400)
     c=Connection.objects.create(from_user=request.user,to_user=other)
+    notify(other,f"{request.user.name} sent you a connection request.","network",email=False,link="/network")
     return Response({"id":c.id,"status":c.status},201)
 
 @api_view(["POST"])
@@ -67,7 +73,9 @@ def connection_action(request,conn_id,action):
     c=get_object_or_404(Connection,id=conn_id)
     if action=="accept":
         if c.to_user!=request.user: return Response({"detail":"Only receiver can accept."},403)
-        c.status="accepted"; c.save(); return Response({"status":"accepted"})
+        c.status="accepted"; c.save()
+        notify(c.from_user,f"{request.user.name} accepted your connection request.","network",email=False,link="/network")
+        return Response({"status":"accepted"})
     if action in ("reject","remove"):
         if request.user not in (c.from_user,c.to_user): return Response({"detail":"Not your connection."},403)
         c.delete(); return Response({"status":"removed"})
@@ -79,6 +87,7 @@ def endorse(request,user_id):
     other=get_object_or_404(User,id=user_id); skill=(request.data.get("skill") or "").strip()
     if other==request.user or not skill: return Response({"detail":"Skill required, cannot endorse yourself."},400)
     e,created=Endorsement.objects.get_or_create(endorser=request.user,endorsed=other,skill=skill)
+    if created: notify(other,f"{request.user.name} endorsed your skill: {skill}.","network",email=False,link="/network")
     return Response({"skill":skill,"created":created},201 if created else 200)
 
 @api_view(["POST"])
@@ -87,6 +96,7 @@ def recommend(request,user_id):
     other=get_object_or_404(User,id=user_id); text=(request.data.get("text") or "").strip()
     if other==request.user or not text: return Response({"detail":"Text required, cannot recommend yourself."},400)
     r=Recommendation.objects.create(author=request.user,subject=other,text=text)
+    notify(other,f"{request.user.name} wrote you a recommendation.","network",email=False,link="/network")
     return Response({"id":r.id},201)
 
 @api_view(["GET","POST"])
@@ -109,6 +119,8 @@ def apply_job(request,job_id):
     job=get_object_or_404(Job,id=job_id,is_open=True)
     a,created=JobApplication.objects.get_or_create(job=job,applicant=request.user,defaults={"cover_note":request.data.get("cover_note","")})
     if not created: return Response({"detail":"Already applied."},400)
+    if job.posted_by_id!=request.user.id:
+        notify(job.posted_by,f"{request.user.name} applied for '{job.title}'.","job",email=False,link="/jobs")
     return Response({"id":a.id,"status":a.status},201)
 
 @api_view(["GET"])
@@ -161,6 +173,11 @@ def feed(request):
         return Response(PostSerializer(p,context={"user":request.user}).data,201)
     qs=Post.objects.select_related("author").prefetch_related("likes","saves","comments__author")
     if request.query_params.get("saved")=="true": qs=qs.filter(saves__user=request.user)
+    if request.query_params.get("following")=="true":
+        # Following tab: posts from accepted connections only
+        peer_ids=set(Connection.objects.filter(status="accepted",from_user=request.user).values_list("to_user_id",flat=True))
+        peer_ids|=set(Connection.objects.filter(status="accepted",to_user=request.user).values_list("from_user_id",flat=True))
+        qs=qs.filter(author_id__in=peer_ids)
     return Response(PostSerializer(qs[:50],many=True,context={"user":request.user}).data)
 
 @api_view(["POST"])
@@ -168,6 +185,8 @@ def feed(request):
 def like_post(request,post_id):
     p=get_object_or_404(Post,id=post_id); like,created=PostLike.objects.get_or_create(post=p,user=request.user)
     if not created: like.delete()
+    elif p.author_id!=request.user.id:
+        notify(p.author,f"{request.user.name} liked your post.","network",email=False,link="/community")
     return Response({"liked":created,"likes_count":p.likes.count()})
 
 @api_view(["POST"])
@@ -176,6 +195,8 @@ def comment_post(request,post_id):
     p=get_object_or_404(Post,id=post_id); text=(request.data.get("text") or "").strip()
     if not text: return Response({"detail":"Text required."},400)
     c=Comment.objects.create(post=p,author=request.user,text=text)
+    if p.author_id!=request.user.id:
+        notify(p.author,f"{request.user.name} commented on your post: {text[:80]}","network",email=False,link="/community")
     return Response({"id":c.id,"author_name":request.user.name,"text":c.text},201)
 
 @api_view(["DELETE"])

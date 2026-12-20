@@ -27,6 +27,17 @@ export default function Navbar() {
       .then((res) => setNotifications(res.data.results || res.data)).catch(() => {});
   };
   useEffect(loadNotifications, [user, location.pathname]);
+  useEffect(() => {  // keep bell unread count fresh
+    if (!user) return undefined;
+    const id = setInterval(loadNotifications, 30000);
+    return () => clearInterval(id);
+  }, [user]);
+  const openNotification = async (n) => {
+    close();
+    if (!n.is_read) { try { await api.post(`/notifications/${n.id}/mark_read/`); } catch { /* still open */ } }
+    navigate(n.link || "/notifications");
+    loadNotifications();
+  };
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 4);
     const onKey = (e) => { if (e.key === "Escape") { setOpenMenu(""); setMobileOpen(false); } };
@@ -134,10 +145,11 @@ export default function Navbar() {
                     </div>
                     {notifications.length === 0 && <p className="muted notif-empty">No notifications yet.</p>}
                     {notifications.slice(0, 6).map((n) => (
-                      <p key={n.id} className={`notif-item ${n.is_read ? "" : "unread"}`}>
+                      <button type="button" key={n.id} className={`notif-item ${n.is_read ? "" : "unread"}`}
+                        onClick={() => openNotification(n)}>
                         {n.is_read ? "✓" : "●"} {n.message}
                         <span className="notif-time">{new Date(n.created_at).toLocaleString()}</span>
-                      </p>
+                      </button>
                     ))}
                     <Link to="/notifications" onClick={close}>View all notifications</Link>
                   </div>

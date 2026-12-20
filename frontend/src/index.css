@@ -1919,3 +1919,31 @@ td{color:#1e2b24}
 .modal-post-btn{width:100%;border-radius:12px;padding:14px;font-size:1.05rem}
 @media(max-width:1100px){.community-layout{grid-template-columns:200px minmax(0,1fr)}.community-right{display:none}}
 @media(max-width:760px){.community-layout{grid-template-columns:minmax(0,1fr)}.community-left{position:static;padding:12px}.side-menu{display:flex;overflow-x:auto}.side-menu a,.side-menu button{white-space:nowrap;width:auto}.add-post-btn{margin-top:10px}.post-stats{gap:12px}}
+
+/* v35 Community: For You/Following tabs, composer, right profile card (no stories) */
+.feed-tabs{display:flex;background:#fff;border:1px solid #e2ece4;border-radius:16px 16px 0 0;overflow:hidden;margin-bottom:0}
+.feed-tabs button{flex:1;background:none;border:0;border-bottom:3px solid transparent;font:inherit;font-weight:750;color:#4a5d50;padding:16px 10px;cursor:pointer;min-height:52px}
+.feed-tabs button.active{color:#0B3D2E;border-bottom-color:#0DA14E;background:#f4faf5}
+.feed-tabs button:hover{color:#0B3D2E}
+.composer-teaser{border-radius:0 0 16px 16px;margin-top:0}
+.composer-icon{background:#eef6f0;border:0;border-radius:50%;width:44px;height:44px;font-size:1.25rem;cursor:pointer;flex:0 0 auto}
+.composer-icon:hover{background:#dcefe1}
+.composer-post{border-radius:999px;padding:11px 20px;white-space:nowrap}
+.profile-card{text-align:center}
+.profile-avatar-wrap{position:relative;width:max-content;margin:4px auto 10px}
+.online-dot{position:absolute;right:4px;bottom:6px;width:20px;height:20px;border-radius:50%;background:#12B76A;border:3px solid #fff}
+.profile-card h3{margin:0;font-size:1.3rem}
+.profile-headline{margin:4px 0 14px}
+.profile-stats{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid #e7efe8;border-bottom:1px solid #e7efe8;padding:14px 0;margin-bottom:14px}
+.profile-stats div{display:grid;gap:2px}
+.profile-stats div+div{border-left:1px solid #e7efe8}
+.profile-stats strong{font-size:1.25rem;color:#0B3D2E}
+.profile-stats span{font-size:.85rem;color:#5b6f61;font-weight:650}
+.profile-card h4{text-align:left;color:#0B3D2E;margin:16px 0 6px}
+.profile-card p{text-align:left}
+.profile-card .profile-headline{text-align:center}
+.contact-row{margin:6px 0;word-break:break-word}
+.contact-row a{color:#0B7A3E;font-weight:650}
+@media(max-width:760px){.composer-teaser{flex-wrap:wrap}.teaser-input{flex:1 1 160px}}
+.notif-item{display:block;width:100%;text-align:left;background:none;border:0;font:inherit;cursor:pointer;padding:8px 6px;border-radius:8px}
+.notif-item:hover{background:#eef6f0}

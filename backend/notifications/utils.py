@@ -9,8 +9,8 @@ from core.emailing import send_email
 from .models import Notification
 
 
-def notify(user, message, type="general", email=True):
-    note = Notification.objects.create(user=user, message=message, type=type)
+def notify(user, message, type="general", email=True, link=""):
+    note = Notification.objects.create(user=user, message=message, type=type, link=link)
     try:
         if (email and getattr(settings, "EMAIL_NOTIFICATIONS", True)
                 and getattr(user, "email_notifications", True) and user.email):

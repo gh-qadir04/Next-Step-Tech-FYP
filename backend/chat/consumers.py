@@ -123,10 +123,11 @@ class ChatConsumer(AsyncWebsocketConsumer):
     @database_sync_to_async
     def _save_message(self, text):
         from .models import ChatMessage, ChatRoom
-        from .views import ensure_ack
+        from .views import ensure_ack, notify_message
         room = ChatRoom.objects.get(pk=self.room_id)
         msg = ChatMessage.objects.create(room=room, sender=self.user, message=text)
         msg.read_by.add(self.user)
+        notify_message(room, self.user, text)
         out = [serialize_message(msg)]
         if self.user.role == "user" and room.peer_id is None:
             ack = ensure_ack(room)

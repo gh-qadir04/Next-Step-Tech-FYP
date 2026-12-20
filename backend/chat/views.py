@@ -11,6 +11,20 @@ from rest_framework.response import Response
 from .models import ChatMessage, ChatRoom, ChatRoomRead
 from .serializers import ChatMessageSerializer, ChatRoomSerializer
 
+def notify_message(room, sender, text):
+    """In-app notification for direct messages / staff replies (v35)."""
+    from notifications.utils import notify
+    if room.peer_id:
+        recipient = room.peer if sender.id == room.user_id else room.user
+    elif sender.role in ("admin", "technician"):
+        recipient = room.user
+    else:
+        return  # user -> support queue: staff see it in chat, no single recipient
+    if recipient and recipient.id != sender.id:
+        notify(recipient, f"{sender.name} sent you a message: {text[:80]}",
+               "chat", email=False, link=f"/chat?room={room.pk}")
+
+
 ACK_TEXT = ("Thanks for your message. A technician will reply here soon. "
             "For instant help, try the AI Assistant.")
 
@@ -115,6 +129,7 @@ class ChatRoomViewSet(viewsets.ModelViewSet):
         message = serializer.save(room=room, sender=request.user)
         message.read_by.add(request.user)
         broadcast_message(room.pk, message)
+        notify_message(room, request.user, message.message)
         if request.user.role == "user" and room.peer_id is None:
             ack = ensure_ack(room)
             if ack:

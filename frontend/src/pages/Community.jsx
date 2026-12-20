@@ -9,14 +9,15 @@ const EMOJIS = ["😊","👍","🎉","💡","🔧","💻","🚀","❤️","👏"
 const renderText = (t) => (t || "").split(/(#\w+)/g).map((w, i) =>
   w.startsWith("#") ? <span className="hashtag" key={i}>{w}</span> : w);
 
-// v34 Community: left sidebar, feed cards, right suggestions, create-post modal.
+// v35 Community: For You/Following tabs, composer, right profile card (no stories).
 export default function Community() {
   const { user } = useAuth();
   const navigate = useNavigate();
   const [posts, setPosts] = useState([]);
   const [people, setPeople] = useState([]);
   const [connections, setConnections] = useState([]);
-  const [filter, setFilter] = useState("feed"); // feed | saved
+  const [filter, setFilter] = useState("foryou"); // foryou | following | saved
+  const [me, setMe] = useState(null);
   const [modal, setModal] = useState(false);
   const [text, setText] = useState("");
   const [location, setLocation] = useState("");
@@ -32,15 +33,16 @@ export default function Community() {
   const [youtubeUrl, setYoutubeUrl] = useState("");
   const fileRef = useRef(null);
 
-  const load = (f = filter) => api.get(`/network/feed/${f === "saved" ? "?saved=true" : ""}`)
+  const load = (f = filter) => api.get(`/network/feed/${f === "saved" ? "?saved=true" : f === "following" ? "?following=true" : ""}`)
     .then((r) => { setPosts(r.data); setError(""); })
     .catch((e) => setError(apiError(e, "Could not load feed.")))
     .finally(() => setLoading(false));
   const loadSide = () => {
     api.get("/network/people/").then((r) => setPeople(r.data)).catch(() => {});
     api.get("/network/connections/").then((r) => setConnections(r.data)).catch(() => {});
+    api.get("/network/me/profile/").then((r) => setMe(r.data)).catch(() => {});
   };
-  useEffect(() => { load("feed"); loadSide(); }, []);
+  useEffect(() => { load("foryou"); loadSide(); }, []);
   const switchFilter = (f) => { setFilter(f); setLoading(true); load(f); };
 
   const pickMedia = (file) => {
@@ -66,7 +68,7 @@ export default function Community() {
       if (youtubeUrl.trim()) form.append("media_url", youtubeUrl.trim());
       await api.post("/network/feed/", form, { headers: { "Content-Type": "multipart/form-data" } });
       setText(""); setLocation(""); clearMedia(); setModal(false);
-      toast("Post published."); switchFilter("feed");
+      toast("Post published."); switchFilter("foryou"); loadSide();
     } catch (e) { toast(apiError(e, "Could not publish post."), "error"); }
     finally { setBusy(false); }
   };
@@ -133,7 +135,7 @@ export default function Community() {
       {/* Left sidebar */}
       <aside className="community-left" aria-label="Community menu">
         <nav className="side-menu">
-          <button className={filter === "feed" ? "active" : ""} onClick={() => switchFilter("feed")}>🏠 Feed</button>
+          <button className={filter === "foryou" ? "active" : ""} onClick={() => switchFilter("foryou")}>🏠 Feed</button>
           <Link to="/network">👤 People</Link>
           <Link to="/network">👥 Friends / Connections {pending.length > 0 && <span className="side-badge">{pending.length}</span>}</Link>
           <Link to="/jobs">💼 Jobs &amp; Internships</Link>
@@ -147,16 +149,26 @@ export default function Community() {
       {/* Center feed */}
       <main className="community-center">
 
+        <div className="feed-tabs" role="tablist" aria-label="Feed tabs">
+          <button role="tab" aria-selected={filter === "foryou"}
+            className={filter === "foryou" ? "active" : ""} onClick={() => switchFilter("foryou")}>For You</button>
+          <button role="tab" aria-selected={filter === "following"}
+            className={filter === "following" ? "active" : ""} onClick={() => switchFilter("following")}>Following</button>
+        </div>
         <div className="card composer-teaser">
           <PersonAvatar name={user?.name} src={user?.avatar_url} size={46} />
-          <button className="teaser-input" onClick={() => setModal(true)}>Share an IT tip, question or update…</button>
-          <button className="btn small" onClick={() => setModal(true)}>Add New Post +</button>
+          <button className="teaser-input" onClick={() => setModal(true)}>What's on your mind right now?</button>
+          <button className="composer-icon" aria-label="Add emoji" title="Emoji"
+            onClick={() => { setShowEmoji(true); setModal(true); }}>😊</button>
+          <button className="btn small composer-post" onClick={() => setModal(true)}>Post ➤</button>
         </div>
 
         {error && <div className="error" role="alert">{error} <button className="btn small secondary" onClick={() => load()}>Retry</button></div>}
         {loading && <p className="muted">Loading feed…</p>}
         {!loading && posts.length === 0 && !error &&
-          <div className="card"><p className="muted">{filter === "saved" ? "No saved posts yet. Tap Save on any post." : "No posts yet. Add the first post."}</p></div>}
+          <div className="card"><p className="muted">{filter === "saved" ? "No saved posts yet. Tap Save on any post."
+              : filter === "following" ? "No posts from your connections yet. Connect with people to see their posts here."
+              : "No posts yet. Add the first post."}</p></div>}
 
         {posts.map((p) => (
           <article className="card post-card" key={p.id}>
@@ -223,7 +235,29 @@ export default function Community() {
       </main>
 
       {/* Right sidebar */}
-      <aside className="community-right" aria-label="Suggestions and activity">
+      <aside className="community-right" aria-label="Your profile and suggestions">
+        <section className="card side-card profile-card">
+          <div className="profile-avatar-wrap">
+            <PersonAvatar name={me?.name || user?.name} src={me?.avatar_url || user?.avatar_url} size={92} />
+            <span className="online-dot" aria-label="Online" title="Online" />
+          </div>
+          <h3>{me?.name || user?.name}</h3>
+          <p className="muted profile-headline">{me?.headline || user?.role}{me?.location ? ` · 📍 ${me.location}` : ""}</p>
+          <div className="profile-stats">
+            <div><strong>{me?.posts_count ?? 0}</strong><span>Posts</span></div>
+            <div><strong>{me?.connections_count ?? accepted.length}</strong><span>Connections</span></div>
+            <div><strong>{me?.following_count ?? accepted.length}</strong><span>Following</span></div>
+          </div>
+          {(me?.bio || me?.experience) && (<>
+            <h4>About Me</h4>
+            <p className="muted">{me.bio || me.experience}</p>
+          </>)}
+          <h4>Contact Information</h4>
+          {me?.email && <p className="contact-row">✉️ <a href={`mailto:${me.email}`}>{me.email}</a></p>}
+          {me?.phone && <p className="contact-row">📞 {me.phone}</p>}
+          {me?.portfolio_url && <p className="contact-row">🌐 <a href={me.portfolio_url} target="_blank" rel="noreferrer">{me.portfolio_url.replace(/^https?:\/\//, "")}</a></p>}
+          <Link to="/profile" className="btn small secondary">Edit profile</Link>
+        </section>
         <section className="card side-card">
           <h3>People you may know</h3>
           {suggestions.length === 0 && <p className="muted">No new suggestions.</p>}
@@ -236,16 +270,7 @@ export default function Community() {
             </div>
           ))}
           <Link to="/network" className="muted">See all people →</Link>
-        </section>
-        <section className="card side-card">
-          <h3>Profile Activity</h3>
-          <div className="activity-avatars">
-            {accepted.slice(0, 5).map((c) => (
-              <PersonAvatar key={c.id} name={c.person.name} src={c.person.avatar_url} size={36} />))}
-          </div>
-          <p className="activity-count">+{accepted.length} Connections</p>
-          <p className="muted">{pending.length} pending request{pending.length === 1 ? "" : "s"} · {posts.length} posts in feed</p>
-          <Link to="/network" className="btn small secondary">View network</Link>
+          {pending.length > 0 && <p className="muted">{pending.length} pending request{pending.length === 1 ? "" : "s"}</p>}
         </section>
       </aside>
 

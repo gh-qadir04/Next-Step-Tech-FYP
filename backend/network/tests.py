@@ -72,3 +72,70 @@ class NetworkTests(APITestCase):
         r=self.client.post(f"/api/network/feed/{pid}/share/"); self.assertEqual(r.data["shares_count"],1)
         r=self.client.post(f"/api/network/feed/{pid}/save/"); self.assertFalse(r.data["saved"])
         self.assertEqual(len(self.client.get("/api/network/feed/?saved=true").data),0)
+
+    def test_feed_following_and_profile_stats(self):
+        # b posts, a posts, stranger c posts
+        self.client.force_authenticate(self.b)
+        self.client.post("/api/network/feed/",{"text":"from connection"},format="json")
+        c=User.objects.create_user(username="c2",email="c2@test.com",name="C2",password="x12345678",role="user")
+        self.client.force_authenticate(c)
+        self.client.post("/api/network/feed/",{"text":"from stranger"},format="json")
+        self.client.force_authenticate(self.a)
+        self.client.post("/api/network/feed/",{"text":"my own post"},format="json")
+        # before connecting, Following is empty
+        self.assertEqual(len(self.client.get("/api/network/feed/?following=true").data),0)
+        cid=self.client.post(f"/api/network/connect/{self.b.id}/").data["id"]
+        # pending is not following yet
+        self.assertEqual(len(self.client.get("/api/network/feed/?following=true").data),0)
+        self.client.force_authenticate(self.b)
+        self.client.post(f"/api/network/connections/{cid}/accept/")
+        self.client.force_authenticate(self.a)
+        feed=self.client.get("/api/network/feed/?following=true").data
+        self.assertEqual([p["text"] for p in feed],["from connection"])
+        self.assertEqual(len(self.client.get("/api/network/feed/").data),3)
+        me=self.client.get("/api/network/me/profile/").data
+        self.assertEqual(me["posts_count"],1); self.assertEqual(me["connections_count"],1)
+        self.assertEqual(me["following_count"],1); self.assertEqual(me["email"],"a@test.com")
+    def test_linkedin_notifications(self):
+        from notifications.models import Notification
+        # b posts; a likes + comments -> b notified (link /community)
+        self.client.force_authenticate(self.b)
+        pid=self.client.post("/api/network/feed/",{"text":"hello"},format="json").data["id"]
+        self.client.force_authenticate(self.a)
+        self.client.post(f"/api/network/feed/{pid}/like/")
+        self.client.post(f"/api/network/feed/{pid}/comment/",{"text":"nice"},format="json")
+        notes=Notification.objects.filter(user=self.b)
+        self.assertEqual(notes.count(),2)
+        self.assertTrue(all(n.link=="/community" and n.type=="network" for n in notes))
+        # self-like creates no notification
+        self.client.force_authenticate(self.b)
+        self.client.post(f"/api/network/feed/{pid}/like/")
+        self.assertEqual(Notification.objects.filter(user=self.b).count(),2)
+        # connection request -> b, accepted -> a
+        self.client.force_authenticate(self.a)
+        cid=self.client.post(f"/api/network/connect/{self.b.id}/").data["id"]
+        self.assertTrue(Notification.objects.filter(user=self.b,message__icontains="connection request",link="/network").exists())
+        self.client.force_authenticate(self.b)
+        self.client.post(f"/api/network/connections/{cid}/accept/")
+        self.assertTrue(Notification.objects.filter(user=self.a,message__icontains="accepted",link="/network").exists())
+        # endorsement + recommendation -> a
+        self.client.post(f"/api/network/endorse/{self.a.id}/",{"skill":"Python"},format="json")
+        self.client.post(f"/api/network/recommend/{self.a.id}/",{"text":"Great"},format="json")
+        self.assertTrue(Notification.objects.filter(user=self.a,message__icontains="endorsed").exists())
+        self.assertTrue(Notification.objects.filter(user=self.a,message__icontains="recommendation").exists())
+        # job application -> poster b
+        job=self.client.post("/api/network/jobs/",{"title":"Intern","company":"NST","description":"x"},format="json").data
+        self.client.force_authenticate(self.a)
+        self.client.post(f"/api/network/jobs/{job['id']}/apply/",{"cover_note":"hi"},format="json")
+        self.assertTrue(Notification.objects.filter(user=self.b,type="job",link="/jobs").exists())
+        # direct message -> b, link to room; unread via API + mark read
+        room=self.client.post("/api/chat/rooms/direct/",{"user_id":self.b.id},format="json").data["id"]
+        self.client.post(f"/api/chat/rooms/{room}/send/",{"message":"Salaam"},format="json")
+        note=Notification.objects.filter(user=self.b,type="chat").latest("created_at")
+        self.assertEqual(note.link,f"/chat?room={room}")
+        self.client.force_authenticate(self.b)
+        unread=self.client.get("/api/notifications/?unread=true").data
+        unread=unread["results"] if isinstance(unread,dict) else unread
+        self.assertGreaterEqual(len(unread),1)
+        self.assertEqual(self.client.post(f"/api/notifications/{note.id}/mark_read/").status_code,200)
+        note.refresh_from_db(); self.assertTrue(note.is_read)

@@ -86,7 +86,7 @@ export function SystemStatus() {
   );
 }
 
-const TYPE_LINKS = { ticket: "/tickets", appointment: "/appointments", payment: "/payments", general: "/dashboard" };
+const TYPE_LINKS = { ticket: "/tickets", appointment: "/appointments", payment: "/payments", general: "/dashboard", network: "/network", job: "/jobs", chat: "/chat" };
 
 export function NotificationsPage() {
   const [items, setItems] = useState([]);
@@ -109,7 +109,7 @@ export function NotificationsPage() {
   };
   return (
     <div className="container">
-      <PageHeader title="Notifications" subtitle="Updates on your tickets, appointments and payments."
+      <PageHeader title="Notifications" subtitle="Likes, comments, connections, messages, jobs, tickets and payments."
         crumbs={[{ label: "Home", to: "/" }, { label: "Notifications" }]} />
       <div className="toolbar">
         <button className={`btn small ${filter === "all" ? "" : "secondary"}`}
@@ -127,7 +127,7 @@ export function NotificationsPage() {
               <p>{n.message}</p>
               <p className="muted">{n.type} · {new Date(n.created_at).toLocaleString()}</p>
             </div>
-            <Link className="btn small secondary" to={TYPE_LINKS[n.type] || "/dashboard"}>Open</Link>
+            <Link className="btn small secondary" to={n.link || TYPE_LINKS[n.type] || "/dashboard"} onClick={() => { if (!n.is_read) markRead(n); }}>Open</Link>
             {!n.is_read && <button className="btn small" onClick={() => markRead(n)}>Mark read</button>}
           </div>
         ))}

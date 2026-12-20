@@ -10,12 +10,16 @@ class Notification(models.Model):
         ("appointment", "Appointment"),
         ("payment", "Payment"),
         ("general", "General"),
+        ("network", "Network"),
+        ("job", "Job"),
+        ("chat", "Chat"),
     ]
 
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE,
                              related_name="notifications")
     message = models.CharField(max_length=300)
     type = models.CharField(max_length=20, choices=TYPE_CHOICES, default="general")
+    link = models.CharField(max_length=300, blank=True)  # in-app page to open on click
     is_read = models.BooleanField(default=False)
     created_at = models.DateTimeField(auto_now_add=True)
 
