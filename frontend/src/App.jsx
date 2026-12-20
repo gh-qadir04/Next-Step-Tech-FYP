@@ -48,6 +48,12 @@ const Permissions = lazy(() => import("./pages/ExtraPages").then(m => ({ default
 export default function App() {
   const { user } = useAuth();
   const location = useLocation();
+  useEffect(() => { // v38: prefetch likely routes when browser idle
+    const idle = window.requestIdleCallback || ((f) => setTimeout(f, 1500));
+    const id = idle(() => { import("./pages/Community"); import("./pages/Network");
+      import("./pages/Jobs"); import("./pages/Services"); import("./pages/Dashboard"); });
+    return () => window.cancelIdleCallback && window.cancelIdleCallback(id);
+  }, []);
   useEffect(() => {
     const titles = { "/": "Home", "/services": "Services", "/ai": "AI Assistant", "/dashboard": "Dashboard", "/tickets": "Tickets", "/chat": "Live Chat", "/profile": "Profile", "/payments": "Payments", "/login": "Sign in" };
     document.title = `${titles[location.pathname] || "Next Step Tech"} — Next Step Tech`;

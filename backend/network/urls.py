@@ -9,5 +9,5 @@ urlpatterns=[
  path("jobs/",views.jobs), path("jobs/my-applications/",views.my_applications),
  path("jobs/<int:job_id>/apply/",views.apply_job), path("jobs/<int:job_id>/applicants/",views.applicants),
  path("feed/",views.feed), path("feed/<int:post_id>/like/",views.like_post),
- path("feed/<int:post_id>/comment/",views.comment_post), path("feed/<int:post_id>/save/",views.save_post), path("feed/<int:post_id>/share/",views.share_post), path("feed/<int:post_id>/",views.delete_post),
+ path("feed/<int:post_id>/comment/",views.comment_post), path("feed/<int:post_id>/save/",views.save_post), path("feed/<int:post_id>/share/",views.share_post), path("feed/<int:post_id>/",views.post_detail),
 ]

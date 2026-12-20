@@ -1970,3 +1970,14 @@ td{color:#1e2b24}
 .side-menu a,.side-menu button,.post-action,.post-stats span,.home-post-stats span,.contact-row,.public-pill{display:inline-flex;align-items:center;gap:8px}
 .side-menu a,.side-menu button{display:flex}
 .add-icons button,.composer-icon,.connect-plus,.modal-close{display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px}
+
+/* v37 sticky sidebars */
+.community-layout{align-items:start}
+.community-left{position:sticky;top:88px;max-height:calc(100vh - 104px);overflow:auto;scrollbar-width:thin}
+.community-right{position:sticky;top:88px;max-height:calc(100vh - 104px);overflow:auto;scrollbar-width:thin}
+@media(max-width:760px){.community-left{position:static;max-height:none;overflow:visible}.community-right{position:static;max-height:none}}
+
+
+/* v39 notification deep-link highlight */
+.post-card{scroll-margin-top:96px;transition:box-shadow .3s ease,border-color .3s ease}
+.post-card.highlighted{border-color:#F5B921;box-shadow:0 0 0 3px rgba(245,185,33,.55),0 18px 44px rgba(11,61,46,.22)}

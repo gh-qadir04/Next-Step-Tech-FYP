@@ -14,15 +14,18 @@ class ServiceSerializer(serializers.ModelSerializer):
                   "average_rating", "review_count", "is_saved", "created_at"]
 
     def get_average_rating(self, obj):
-        reviews = obj.reviews.all()
-        if not reviews:
-            return None
-        return round(sum(r.rating for r in reviews) / len(reviews), 1)
+        avg = getattr(obj, "avg_rating", None)
+        if avg is not None:
+            return round(avg, 1)
+        reviews = list(obj.reviews.all())
+        return round(sum(r.rating for r in reviews) / len(reviews), 1) if reviews else None
 
     def get_review_count(self, obj):
-        return obj.reviews.count()
+        return getattr(obj, "reviews_count", None) if getattr(obj, "reviews_count", None) is not None else obj.reviews.count()
 
     def get_is_saved(self, obj):
+        if getattr(obj, "saved_flag", None) is not None:
+            return bool(obj.saved_flag)
         request = self.context.get("request")
         if not request or not request.user.is_authenticated:
             return False

@@ -1,5 +1,7 @@
 """Knowledge base API (UC-7): public search (?q=), admin write."""
+from django.core.cache import cache
 from django.db.models import Q
+from rest_framework.response import Response
 from rest_framework import permissions, viewsets
 
 from .models import KnowledgeArticle
@@ -27,4 +29,13 @@ class KnowledgeArticleViewSet(viewsets.ModelViewSet):
                            | Q(tags__icontains=q))
         if category:
             qs = qs.filter(category=category)
-        return qs
+        return qs.order_by("-updated_at")
+
+    def list(self, request, *args, **kwargs):
+        key = "knowledge:list:" + request.get_full_path()
+        hit = cache.get(key)
+        if hit is not None:
+            resp = Response(hit); resp["Cache-Control"] = "public, max-age=60"; return resp
+        resp = super().list(request, *args, **kwargs)
+        cache.set(key, resp.data, 60); resp["Cache-Control"] = "public, max-age=60"
+        return resp

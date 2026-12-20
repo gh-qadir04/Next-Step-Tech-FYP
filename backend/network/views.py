@@ -1,5 +1,6 @@
 from django.contrib.auth import get_user_model
-from django.db.models import Q
+from django.core.cache import cache
+from django.db.models import Count, Exists, OuterRef, Q
 from django.shortcuts import get_object_or_404
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import IsAuthenticated, AllowAny
@@ -19,11 +20,18 @@ def conn_status(me,other):
 @permission_classes([IsAuthenticated])
 def people(request):
     q=request.query_params.get("q","")
-    users=User.objects.exclude(id=request.user.id).select_related("professional")
+    users=(User.objects.exclude(id=request.user.id).select_related("professional")
+        .annotate(endorsements_count=Count("endorsements_received",distinct=True),
+                  recommendations_count=Count("recommendations_received",distinct=True)))
     if q: users=users.filter(Q(name__icontains=q)|Q(professional__headline__icontains=q)|Q(professional__skills__icontains=q))
+    # One query for all my connections instead of one per person (N+1).
+    conn_map={}
+    for c in Connection.objects.filter(Q(from_user=request.user)|Q(to_user=request.user)):
+        other_id=c.to_user_id if c.from_user_id==request.user.id else c.from_user_id
+        conn_map[other_id]={"status":"connected" if c.status=="accepted" else ("pending_sent" if c.from_user_id==request.user.id else "pending_received"),"connection_id":c.id}
     out=[]
     for u in users[:100]:
-        d=person(u); d.update(conn_status(request.user,u)); out.append(d)
+        d=person(u); d.update(conn_map.get(u.id,{"status":"none","connection_id":None})); out.append(d)
     return Response(out)
 
 @api_view(["GET","PUT"])
@@ -49,7 +57,9 @@ def person_detail(request,user_id):
 @api_view(["GET"])
 @permission_classes([IsAuthenticated])
 def connections(request):
-    mine=Connection.objects.filter(Q(from_user=request.user)|Q(to_user=request.user))
+    mine=(Connection.objects.filter(Q(from_user=request.user)|Q(to_user=request.user))
+        .select_related("from_user__professional","to_user__professional")
+        .annotate())
     out=[]
     for c in mine:
         other=c.to_user if c.from_user==request.user else c.from_user
@@ -106,7 +116,9 @@ def jobs(request):
         if request.user.role not in ("admin","technician"): return Response({"detail":"Only admin/technician can post jobs."},403)
         s=JobSerializer(data=request.data); s.is_valid(raise_exception=True); s.save(posted_by=request.user)
         return Response(s.data,201)
-    q=request.query_params.get("q",""); qs=Job.objects.filter(is_open=True)
+    q=request.query_params.get("q","")
+    qs=(Job.objects.filter(is_open=True).select_related("posted_by")
+        .annotate(applications_count_ann=Count("applications",distinct=True)).order_by("-created_at")[:100])
     if q: qs=qs.filter(Q(title__icontains=q)|Q(company__icontains=q)|Q(skills__icontains=q)|Q(location__icontains=q))
     data=JobSerializer(qs,many=True).data
     applied=set(JobApplication.objects.filter(applicant=request.user).values_list("job_id",flat=True))
@@ -171,7 +183,13 @@ def feed(request):
         if not text and not media_type: return Response({"detail":"Write something or add a photo/video."},400)
         p=Post.objects.create(author=request.user,text=text,media_type=media_type,media_data=media_data,location=(request.data.get("location") or "").strip()[:150])
         return Response(PostSerializer(p,context={"user":request.user}).data,201)
-    qs=Post.objects.select_related("author").prefetch_related("likes","saves","comments__author")
+    qs=(Post.objects.select_related("author","author__professional")
+        .prefetch_related("comments__author")
+        .annotate(likes_count_ann=Count("likes",distinct=True),
+                  saves_count_ann=Count("saves",distinct=True),
+                  liked_flag=Exists(PostLike.objects.filter(post=OuterRef("pk"),user=request.user)),
+                  saved_flag=Exists(PostSave.objects.filter(post=OuterRef("pk"),user=request.user)))
+        .order_by("-created_at"))
     if request.query_params.get("saved")=="true": qs=qs.filter(saves__user=request.user)
     if request.query_params.get("following")=="true":
         # Following tab: posts from accepted connections only
@@ -186,7 +204,7 @@ def like_post(request,post_id):
     p=get_object_or_404(Post,id=post_id); like,created=PostLike.objects.get_or_create(post=p,user=request.user)
     if not created: like.delete()
     elif p.author_id!=request.user.id:
-        notify(p.author,f"{request.user.name} liked your post.","network",email=False,link="/community")
+        notify(p.author,f"{request.user.name} liked your post.","network",email=False,link=f"/community?post={p.id}")
     return Response({"liked":created,"likes_count":p.likes.count()})
 
 @api_view(["POST"])
@@ -196,12 +214,22 @@ def comment_post(request,post_id):
     if not text: return Response({"detail":"Text required."},400)
     c=Comment.objects.create(post=p,author=request.user,text=text)
     if p.author_id!=request.user.id:
-        notify(p.author,f"{request.user.name} commented on your post: {text[:80]}","network",email=False,link="/community")
+        notify(p.author,f"{request.user.name} commented on your post: {text[:80]}","network",email=False,link=f"/community?post={p.id}&comments=1")
     return Response({"id":c.id,"author_name":request.user.name,"text":c.text},201)
 
-@api_view(["DELETE"])
+@api_view(["GET","DELETE"])
 @permission_classes([IsAuthenticated])
-def delete_post(request,post_id):
+def post_detail(request,post_id):
+    """Single post (notification deep-link target) or delete own post."""
+    if request.method=="GET":
+        qs=(Post.objects.select_related("author","author__professional")
+            .prefetch_related("comments__author")
+            .annotate(likes_count_ann=Count("likes",distinct=True),
+                      saves_count_ann=Count("saves",distinct=True),
+                      liked_flag=Exists(PostLike.objects.filter(post=OuterRef("pk"),user=request.user)),
+                      saved_flag=Exists(PostSave.objects.filter(post=OuterRef("pk"),user=request.user))))
+        p=get_object_or_404(qs,id=post_id)
+        return Response(PostSerializer(p,context={"user":request.user}).data)
     p=get_object_or_404(Post,id=post_id)
     if p.author!=request.user and request.user.role!="admin": return Response({"detail":"Only author/admin."},403)
     p.delete(); return Response(status=204)
@@ -211,12 +239,16 @@ def delete_post(request,post_id):
 def save_post(request,post_id):
     p=get_object_or_404(Post,id=post_id); s,created=PostSave.objects.get_or_create(post=p,user=request.user)
     if not created: s.delete()
+    elif p.author_id!=request.user.id:
+        notify(p.author,f"{request.user.name} saved your post.","network",email=False,link=f"/community?post={p.id}")
     return Response({"saved":created,"saves_count":p.saves.count()})
 
 @api_view(["POST"])
 @permission_classes([IsAuthenticated])
 def share_post(request,post_id):
     p=get_object_or_404(Post,id=post_id); p.shares_count+=1; p.save(update_fields=["shares_count"])
+    if p.author_id!=request.user.id:
+        notify(p.author,f"{request.user.name} shared your post.","network",email=False,link=f"/community?post={p.id}")
     return Response({"shares_count":p.shares_count})
 
 
@@ -224,15 +256,23 @@ def share_post(request,post_id):
 @permission_classes([AllowAny])
 def home_preview(request):
     """Public front-page preview: latest posts + open jobs (no emails/private data)."""
-    posts=Post.objects.select_related("author","author__professional").prefetch_related("likes","comments")[:6]
-    jobs=Job.objects.filter(is_open=True).select_related("posted_by")[:6]
-    return Response({
+    hit=cache.get("home-preview:v1")
+    if hit is not None:
+        resp=Response(hit); resp["Cache-Control"]="public, max-age=60"; return resp
+    posts=(Post.objects.select_related("author","author__professional")
+        .annotate(likes_count_ann=Count("likes",distinct=True),
+                  comments_count_ann=Count("comments",distinct=True))
+        .order_by("-created_at")[:6])
+    jobs=Job.objects.filter(is_open=True).select_related("posted_by").order_by("-created_at")[:6]
+    data={
       "posts":[{"id":x.id,"author_name":x.author.name,"author_role":x.author.role,
         "author_headline":getattr(getattr(x.author,"professional",None),"headline",""),
-        "author_avatar":x.author.avatar_data or None,"text":x.text,"media_type":x.media_type,
+        "author_avatar":x.author.avatar_data if x.author.avatar_data and len(x.author.avatar_data)<300000 else None,"text":x.text,"media_type":x.media_type,
         "media_url":x.media_data if x.media_type=="youtube" else (x.media_data if len(x.media_data or "")<400000 else ""),
-        "location":x.location,"created_at":x.created_at,"likes_count":x.likes.count(),
-        "comments_count":x.comments.count(),"shares_count":x.shares_count} for x in posts],
+        "location":x.location,"created_at":x.created_at,"likes_count":x.likes_count_ann,
+        "comments_count":x.comments_count_ann,"shares_count":x.shares_count} for x in posts],
       "jobs":[{"id":j.id,"title":j.title,"company":j.company,"location":j.location,
         "job_type":j.job_type,"description":j.description,"skills":j.skills,
-        "posted_by_name":j.posted_by.name,"created_at":j.created_at} for j in jobs]})
+        "posted_by_name":j.posted_by.name,"created_at":j.created_at} for j in jobs]}
+    cache.set("home-preview:v1",data,60)
+    resp=Response(data); resp["Cache-Control"]="public, max-age=60"; return resp

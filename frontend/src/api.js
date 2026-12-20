@@ -4,15 +4,23 @@ import axios from "axios";
 
 const api = axios.create({ baseURL: import.meta.env.VITE_API_BASE_URL || "/api", timeout: 30000 });
 // Short in-memory cache for public catalog data: faster repeat navigation.
-const cache = new Map();
+const cache = new Map(); const inflight = new Map();
 const origGet = api.get.bind(api);
+const TTL = [[/^\/(services|knowledge)\/?(\?.*)?$/, 60000],
+             [/^\/network\/home-preview\/?$/, 30000],
+             [/^\/network\/(people|jobs)\/?(\?.*)?$/, 15000]];
 api.get = (url, config = {}) => {
-  const cacheable = /^\/(services|knowledge)\/?(\?.*)?$/.test(url);
-  if (!cacheable) return origGet(url, config);
+  const rule = TTL.find(([re]) => re.test(url));
+  if (!rule || config.responseType === "blob") return origGet(url, config);
   const hit = cache.get(url);
-  if (hit && Date.now() - hit.at < 60000) return Promise.resolve(hit.res);
-  return origGet(url, config).then((res) => { cache.set(url, { at: Date.now(), res }); return res; });
+  if (hit && Date.now() - hit.at < rule[1]) return Promise.resolve(hit.res);
+  if (inflight.has(url)) return inflight.get(url); // dedupe duplicate fetches
+  const p = origGet(url, config).then((res) => {
+    cache.set(url, { at: Date.now(), res }); inflight.delete(url); return res;
+  }, (e) => { inflight.delete(url); throw e; });
+  inflight.set(url, p); return p;
 };
+export const clearApiCache = () => cache.clear();
 
 api.interceptors.request.use((config) => {
   const token = localStorage.getItem("access");

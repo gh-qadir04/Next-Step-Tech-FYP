@@ -17,7 +17,9 @@ class Connection(models.Model):
     to_user=models.ForeignKey(User,on_delete=models.CASCADE,related_name="connections_received")
     status=models.CharField(max_length=20,default=PENDING)
     created_at=models.DateTimeField(auto_now_add=True)
-    class Meta: unique_together=("from_user","to_user")
+    class Meta:
+        unique_together=("from_user","to_user")
+        indexes=[models.Index(fields=["status","from_user"]),models.Index(fields=["status","to_user"])]
 class Endorsement(models.Model):
     endorser=models.ForeignKey(User,on_delete=models.CASCADE,related_name="endorsements_given")
     endorsed=models.ForeignKey(User,on_delete=models.CASCADE,related_name="endorsements_received")
@@ -36,7 +38,9 @@ class Job(models.Model):
     location=models.CharField(max_length=150,blank=True); job_type=models.CharField(max_length=50,default="Full-time")
     description=models.TextField(); skills=models.CharField(max_length=500,blank=True)
     is_open=models.BooleanField(default=True); created_at=models.DateTimeField(auto_now_add=True)
-    class Meta: ordering=["-created_at"]
+    class Meta:
+        ordering=["-created_at"]
+        indexes=[models.Index(fields=["is_open","-created_at"])]
 class JobApplication(models.Model):
     job=models.ForeignKey(Job,on_delete=models.CASCADE,related_name="applications")
     applicant=models.ForeignKey(User,on_delete=models.CASCADE,related_name="job_applications")
@@ -50,7 +54,9 @@ class Post(models.Model):
     media_data=models.TextField(blank=True)  # data URI (upload) or YouTube embed URL
     location=models.CharField(max_length=150,blank=True)
     shares_count=models.PositiveIntegerField(default=0)
-    class Meta: ordering=["-created_at"]
+    class Meta:
+        ordering=["-created_at"]
+        indexes=[models.Index(fields=["-created_at"]),models.Index(fields=["author","-created_at"])]
 class PostLike(models.Model):
     post=models.ForeignKey(Post,on_delete=models.CASCADE,related_name="likes")
     user=models.ForeignKey(User,on_delete=models.CASCADE)

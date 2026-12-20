@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import PersonAvatar, { timeAgo } from "../components/PersonAvatar";
 import api, { apiError } from "../api";
 import { useAuth } from "../AuthContext";
@@ -14,6 +14,9 @@ const renderText = (t) => (t || "").split(/(#\w+)/g).map((w, i) =>
 export default function Community() {
   const { user } = useAuth();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const targetPostId = Number(searchParams.get("post")) || null;
+  const [highlightId, setHighlightId] = useState(null);
   const [posts, setPosts] = useState([]);
   const [people, setPeople] = useState([]);
   const [connections, setConnections] = useState([]);
@@ -44,6 +47,23 @@ export default function Community() {
     api.get("/network/me/profile/").then((r) => setMe(r.data)).catch(() => {});
   };
   useEffect(() => { load("foryou"); loadSide(); }, []);
+  // Notification deep-link: /community?post=<id> -> fetch if needed, scroll, highlight, open comments
+  useEffect(() => {
+    if (!targetPostId || loading) return;
+    if (!posts.some((x) => x.id === targetPostId)) {
+      api.get(`/network/feed/${targetPostId}/`)
+        .then((r) => setPosts((ps) => [r.data, ...ps.filter((x) => x.id !== r.data.id)]))
+        .catch(() => toast("That post is no longer available.", "error"));
+      return;
+    }
+    setOpenComments((o) => ({ ...o, [targetPostId]: true }));
+    setHighlightId(targetPostId);
+    const el = document.getElementById(`post-${targetPostId}`);
+    if (el) el.scrollIntoView({ behavior: "smooth", block: "center" });
+    const timer = setTimeout(() => setHighlightId(null), 4000);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [targetPostId, loading, posts.length]);
   const switchFilter = (f) => { setFilter(f); setLoading(true); load(f); };
 
   const pickMedia = (file) => {
@@ -91,7 +111,7 @@ export default function Community() {
     } catch (e) { toast(apiError(e, "Save failed."), "error"); }
   };
   const share = async (p) => {
-    const url = `${window.location.origin}/community`;
+    const url = `${window.location.origin}/community?post=${p.id}`;
     try { if (navigator.share) await navigator.share({ title: "Next Step Tech post", text: p.text?.slice(0, 120), url });
       else { await navigator.clipboard.writeText(url); toast("Link copied to share."); } }
     catch { /* user cancelled share sheet */ return; }
@@ -172,7 +192,7 @@ export default function Community() {
               : "No posts yet. Add the first post."}</p></div>}
 
         {posts.map((p) => (
-          <article className="card post-card" key={p.id}>
+          <article className={`card post-card ${highlightId === p.id ? "highlighted" : ""}`} id={`post-${p.id}`} key={p.id}>
             <header className="post-head">
               <PersonAvatar name={p.author_name} src={p.author_avatar} size={52} />
               <div className="post-author">

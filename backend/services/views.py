@@ -1,6 +1,8 @@
 """Service catalog, service requests, and marketplace proposals (v2)."""
 from rest_framework import permissions, status, viewsets
 from rest_framework.decorators import action
+from django.core.cache import cache
+from django.db.models import Avg, Count, Exists, OuterRef
 from rest_framework.response import Response
 
 from core.audit import log_audit
@@ -22,7 +24,13 @@ class ServiceViewSet(viewsets.ModelViewSet):
     permission_classes = [IsAdminOrReadOnly]
 
     def get_queryset(self):
-        qs = super().get_queryset()
+        qs = super().get_queryset().annotate(
+            avg_rating=Avg("reviews__rating"),
+            reviews_count=Count("reviews", distinct=True))
+        user = self.request.user
+        if user.is_authenticated:
+            qs = qs.annotate(saved_flag=Exists(
+                SavedService.objects.filter(user=user, service=OuterRef("pk"))))
         category = self.request.query_params.get("category")
         q = self.request.query_params.get("q")
         if category:
@@ -30,6 +38,18 @@ class ServiceViewSet(viewsets.ModelViewSet):
         if q:
             qs = qs.filter(title__icontains=q) | qs.filter(description__icontains=q)
         return qs
+
+    def list(self, request, *args, **kwargs):
+        # Public catalog: cache anonymous list 60s (is_saved is per-user).
+        if not request.user.is_authenticated:
+            key = "services:list:" + request.get_full_path()
+            hit = cache.get(key)
+            if hit is not None:
+                resp = Response(hit); resp["Cache-Control"] = "public, max-age=60"; return resp
+            resp = super().list(request, *args, **kwargs)
+            cache.set(key, resp.data, 60); resp["Cache-Control"] = "public, max-age=60"
+            return resp
+        return super().list(request, *args, **kwargs)
 
     def get_permissions(self):
         if self.action in ("save_toggle", "saved"):

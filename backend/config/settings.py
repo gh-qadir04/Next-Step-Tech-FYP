@@ -56,6 +56,7 @@ INSTALLED_APPS = [
 ]
 
 MIDDLEWARE = [
+    "django.middleware.gzip.GZipMiddleware",
     "corsheaders.middleware.CorsMiddleware",
     "django.middleware.security.SecurityMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
@@ -248,7 +249,8 @@ REST_FRAMEWORK["DEFAULT_THROTTLE_RATES"] = {
     "email_code": "5/min",
     "ai": "60/min",
 }
-CACHES = {"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}}
+CACHES = {"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache", "TIMEOUT": 60, "OPTIONS": {"MAX_ENTRIES": 1000}}}
+DATABASES["default"]["CONN_HEALTH_CHECKS"] = True
 
 # Security headers. Secure cookies / HSTS only when DJANGO_DEBUG=False
 # (local http demo must keep working).

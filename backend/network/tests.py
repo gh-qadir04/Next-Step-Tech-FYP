@@ -106,7 +106,8 @@ class NetworkTests(APITestCase):
         self.client.post(f"/api/network/feed/{pid}/comment/",{"text":"nice"},format="json")
         notes=Notification.objects.filter(user=self.b)
         self.assertEqual(notes.count(),2)
-        self.assertTrue(all(n.link=="/community" and n.type=="network" for n in notes))
+        self.assertTrue(all(n.link.startswith(f"/community?post={pid}") and n.type=="network" for n in notes))
+        self.assertTrue(Notification.objects.filter(user=self.b,message__icontains="commented",link=f"/community?post={pid}&comments=1").exists())
         # self-like creates no notification
         self.client.force_authenticate(self.b)
         self.client.post(f"/api/network/feed/{pid}/like/")
@@ -139,6 +140,15 @@ class NetworkTests(APITestCase):
         self.assertGreaterEqual(len(unread),1)
         self.assertEqual(self.client.post(f"/api/notifications/{note.id}/mark_read/").status_code,200)
         note.refresh_from_db(); self.assertTrue(note.is_read)
+        # save + share notify author with post deep-link; single-post fetch works
+        self.client.force_authenticate(self.a)
+        self.client.post(f"/api/network/feed/{pid}/save/")
+        self.client.post(f"/api/network/feed/{pid}/share/")
+        self.assertTrue(Notification.objects.filter(user=self.b,message__icontains="saved your post",link=f"/community?post={pid}").exists())
+        self.assertTrue(Notification.objects.filter(user=self.b,message__icontains="shared your post",link=f"/community?post={pid}").exists())
+        single=self.client.get(f"/api/network/feed/{pid}/")
+        self.assertEqual(single.status_code,200); self.assertEqual(single.data["id"],pid)
+        self.assertEqual(self.client.get("/api/network/feed/999999/").status_code,404)
 
 class HomePreviewTests(APITestCase):
     def test_public_home_preview_posts_and_jobs_no_email(self):
