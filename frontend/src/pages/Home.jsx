@@ -46,8 +46,8 @@ export default function Home() {
       <section className="hero">
         <div className="container hero-grid">
           <div>
-            <p className="hero-eyebrow">IT Service Management Platform</p>
-            <h1>IT services and support, in one place.</h1>
+            <span className="hero-badge">● IT Service Management Platform</span>
+            <h1>IT services and support, <span className="accent">in one place.</span></h1>
             <p className="lead">Book services, open support tickets, chat with technicians and get
               instant AI answers — every service currently Rs 1.</p>
             <div className="hero-actions">
