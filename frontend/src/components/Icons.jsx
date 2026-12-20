@@ -45,11 +45,11 @@ export function CategoryIcon({ category, size = 22 }) {
 export function BrandMark({ size = 30 }) {
   return (
     <svg className="brand-mark" width={size} height={size} viewBox="0 0 48 48" aria-hidden="true">
-      <circle cx="24" cy="24" r="21" fill="none" stroke="#12365e" strokeWidth="2" />
-      <circle cx="24" cy="24" r="17.5" fill="none" stroke="#c9a227" strokeWidth="1" />
-      <path d="M16 33V15l16 18V15" fill="none" stroke="#12365e" strokeWidth="3.4"
+      <circle cx="24" cy="24" r="21" fill="none" stroke="#0B3D2E" strokeWidth="2" />
+      <circle cx="24" cy="24" r="17.5" fill="none" stroke="#0DA14E" strokeWidth="1" />
+      <path d="M16 33V15l16 18V15" fill="none" stroke="#0B3D2E" strokeWidth="3.4"
         strokeLinecap="round" strokeLinejoin="round" />
-      <path d="M16 33h6M26 15h6" stroke="#c9a227" strokeWidth="2.4" strokeLinecap="round" />
+      <path d="M16 33h6M26 15h6" stroke="#0DA14E" strokeWidth="2.4" strokeLinecap="round" />
     </svg>
   );
 }

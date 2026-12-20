@@ -44,10 +44,10 @@ export default function Home() {
   return (
     <>
       <section className="hero">
-        <div className="container hero-grid">
+        <div className="container hero-center">
           <div>
             <span className="hero-badge">IT Service Management Platform</span>
-            <h1>IT services and support, <span className="accent">in one place.</span></h1>
+            <h1>IT services and support,<br /><span className="accent">in one place.</span></h1>
             <p className="lead">Request IT services, track support tickets against clear SLAs, consult
               technicians live, and get instant AI answers — all from one secure workspace.</p>
             <div className="hero-actions">
@@ -60,14 +60,6 @@ export default function Home() {
               <span><Icon name="clock" size={17} /> Mon–Sat, 9 AM – 6 PM</span>
             </div>
           </div>
-          <div className="hero-panel" aria-label="Platform preview">
-            <p className="eyebrow">Support overview</p>
-            <h3>Everything tracked, nothing lost</h3>
-            <div className="panel-row"><span className="panel-label"><span className="icon-tile"><Icon name="ticket" /></span>Support tickets</span><span className="pill in_progress">SLA tracked</span></div>
-            <div className="panel-row"><span className="panel-label"><span className="icon-tile"><Icon name="chat" /></span>Live technician chat</span><span className="pill resolved">Online</span></div>
-            <div className="panel-row"><span className="panel-label"><span className="icon-tile"><Icon name="spark" /></span>AI Assistant</span><span className="pill resolved">Phi-3 ready</span></div>
-            <div className="panel-row"><span className="panel-label"><span className="icon-tile"><Icon name="wallet" /></span>Service payment</span><strong>Rs 1</strong></div>
-          </div>
         </div>
       </section>
 
@@ -78,6 +70,25 @@ export default function Home() {
           <div className="stat"><div className="num">{reviewTotal || "—"}</div><div className="lbl">Customer reviews</div></div>
           <div className="stat"><div className="num">Rs 1</div><div className="lbl">Price per service (PKR)</div></div>
         </div>
+
+
+        <section className="showcase-band">
+          <div className="showcase-copy">
+            <p className="eyebrow light">One workspace</p>
+            <h2>Everything tracked,<br />nothing lost.</h2>
+            <p>Tickets, live technician chat, AI answers and payments — one clear
+              view of your IT support, from request to resolution.</p>
+            <Link className="btn light-pill" to="/register">Get started <Icon name="arrow" size={17} /></Link>
+          </div>
+          <div className="hero-panel" aria-label="Platform preview">
+            <p className="eyebrow">Support overview</p>
+            <h3>Everything tracked, nothing lost</h3>
+            <div className="panel-row"><span className="panel-label"><span className="icon-tile"><Icon name="ticket" /></span>Support tickets</span><span className="pill in_progress">SLA tracked</span></div>
+            <div className="panel-row"><span className="panel-label"><span className="icon-tile"><Icon name="chat" /></span>Live technician chat</span><span className="pill resolved">Online</span></div>
+            <div className="panel-row"><span className="panel-label"><span className="icon-tile"><Icon name="spark" /></span>AI Assistant</span><span className="pill resolved">Phi-3 ready</span></div>
+            <div className="panel-row"><span className="panel-label"><span className="icon-tile"><Icon name="wallet" /></span>Service payment</span><strong>Rs 1</strong></div>
+          </div>
+        </section>
 
         <section className="section">
           <p className="eyebrow">Catalog</p>
@@ -114,7 +125,7 @@ export default function Home() {
 
         <section className="section">
           <p className="eyebrow">Why us</p><h2 className="section-title">Why choose Next Step Tech</h2>
-          <div className="grid grid-4">
+          <div className="grid grid-4 bento">
             {WHY.map((w) => (
               <div className="card feature-card" key={w.title}>
                 <span className="icon-tile"><Icon name={w.icon} /></span><h3>{w.title}</h3>
@@ -125,8 +136,8 @@ export default function Home() {
         </section>
 
         {reviews.length > 0 && (
-          <section className="section">
-            <h2 className="section-title">Latest reviews</h2>
+          <section className="section reviews-dark">
+            <p className="eyebrow light">Reviews</p><h2 className="section-title">Latest reviews</h2>
             <div className="grid">
               {reviews.map((r) => (
                 <figure className="card review-card" key={r.id}>
