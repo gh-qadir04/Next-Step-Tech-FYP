@@ -122,8 +122,8 @@ export default function App() {
       )}
       {user && (
         <nav className="bottom-nav" aria-label="Quick navigation">
-          <NavLink to="/dashboard"><Icon name="grid" size={20} />Home</NavLink>
-          <NavLink to="/tickets"><Icon name="ticket" size={20} />Tickets</NavLink>
+          <NavLink to="/" end><Icon name="home" size={20} />Home</NavLink>
+          <NavLink to="/community"><Icon name="feed" size={20} />Feed</NavLink>
           <NavLink to="/ai"><Icon name="spark" size={20} />AI</NavLink>
           <NavLink to="/chat"><Icon name="chat" size={20} />Chat</NavLink>
           <NavLink to="/profile"><Icon name="users" size={20} />Profile</NavLink>

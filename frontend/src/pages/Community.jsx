@@ -295,6 +295,12 @@ export default function Community() {
         </section>
       </aside>
 
+      {/* Mobile floating Add Post (reachable above bottom nav) */}
+      <button type="button" className="mobile-add-post" aria-label="Add new post"
+        title="Add new post" onClick={() => setModal(true)}>
+        <Icon name="plus" size={22} /><span>Post</span>
+      </button>
+
       {/* Create post modal */}
       {modal && (
         <div className="modal-backdrop" role="dialog" aria-modal="true" aria-label="Create post"

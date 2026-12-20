@@ -85,6 +85,12 @@ export default function Navbar() {
         <button type="button" className="nav-burger" aria-label="Toggle navigation"
           aria-expanded={mobileOpen} onClick={() => setMobileOpen((o) => !o)}><Icon name={mobileOpen ? "x" : "menu"} size={20} /></button>
         <nav className={`nav-links ${mobileOpen ? "open" : ""}`} aria-label="Main">
+          {user && (
+            <NavLink to="/community" onClick={close}
+              className={({ isActive }) => `nav-feed-link ${isActive ? "active" : ""}`}>
+              <Icon name="feed" size={17} /> Feed
+            </NavLink>
+          )}
           <Menu name="services" label="Services" paths={["/services", "/knowledge", "/marketplace", "/contact"]}>
             {item("/services", "Service Catalog")}
             {item("/knowledge", "Knowledge Base")}
