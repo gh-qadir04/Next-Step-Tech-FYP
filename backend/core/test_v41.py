@@ -118,7 +118,7 @@ class V41ProfileTests(TestCase):
         res = self.client.patch("/api/auth/me", {"avatar": upload},
                                 format="multipart")
         self.assertEqual(res.status_code, 200)
-        self.assertTrue(res.data["avatar_url"].endswith(".png"))
+        self.assertTrue(res.data["avatar_url"].startswith("data:image/png;base64,"))
         res = self.client.patch("/api/auth/me", {"avatar_remove": "true"},
                                 format="multipart")
         self.assertEqual(res.status_code, 200)
