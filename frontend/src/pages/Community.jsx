@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import PageHeader from "../components/PageHeader";
 import PersonAvatar, { timeAgo } from "../components/PersonAvatar";
@@ -17,6 +17,23 @@ export default function Community() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [mediaFile, setMediaFile] = useState(null);
+  const [mediaPreview, setMediaPreview] = useState("");
+  const [youtubeUrl, setYoutubeUrl] = useState("");
+  const fileRef = useRef(null);
+
+  const pickMedia = (file) => {
+    if (!file) return;
+    const isImg = ["image/jpeg","image/png","image/gif","image/webp"].includes(file.type);
+    const isVid = ["video/mp4","video/webm"].includes(file.type);
+    if (!isImg && !isVid) { toast("Only JPG/PNG/GIF/WebP photo or MP4/WebM video.", "error"); return; }
+    if (isImg && file.size > 5*1024*1024) { toast("Photo must be 5 MB or smaller.", "error"); return; }
+    if (isVid && file.size > 20*1024*1024) { toast("Video must be 20 MB or smaller.", "error"); return; }
+    setYoutubeUrl(""); setMediaFile(file);
+    setMediaPreview(URL.createObjectURL(file));
+  };
+  const clearMedia = () => { setMediaFile(null); setMediaPreview(""); setYoutubeUrl("");
+    if (fileRef.current) fileRef.current.value = ""; };
 
   const load = () => api.get("/network/feed/")
     .then((r) => { setPosts(r.data); setError(""); })
@@ -25,9 +42,15 @@ export default function Community() {
   useEffect(() => { load(); }, []);
 
   const publish = async () => {
-    if (!text.trim() || busy) return;
+    if ((!text.trim() && !mediaFile && !youtubeUrl.trim()) || busy) return;
     setBusy(true);
-    try { await api.post("/network/feed/", { text: text.trim() }); setText(""); toast("Post published."); await load(); }
+    try {
+      const form = new FormData();
+      form.append("text", text.trim());
+      if (mediaFile) form.append("media", mediaFile);
+      if (youtubeUrl.trim()) form.append("media_url", youtubeUrl.trim());
+      await api.post("/network/feed/", form, { headers: { "Content-Type": "multipart/form-data" } });
+      setText(""); clearMedia(); toast("Post published."); await load(); }
     catch (e) { toast(apiError(e, "Could not publish post."), "error"); }
     finally { setBusy(false); }
   };
@@ -75,9 +98,23 @@ export default function Community() {
         <div className="composer-main">
           <textarea rows={3} value={text} onChange={(e) => setText(e.target.value)}
             placeholder="Share an IT tip, question or update…" aria-label="Write a post" />
+          {mediaPreview && (
+            <div className="media-preview">
+              {mediaFile?.type.startsWith("video")
+                ? <video src={mediaPreview} controls preload="metadata" />
+                : <img src={mediaPreview} alt="Selected photo preview" />}
+              <button className="btn small secondary" type="button" onClick={clearMedia}>Remove</button>
+            </div>)}
+          <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/gif,image/webp,video/mp4,video/webm"
+            aria-label="Add photo or video" style={{ display: "none" }}
+            onChange={(e) => pickMedia(e.target.files?.[0])} />
+          <input placeholder="…or paste YouTube video link" aria-label="YouTube video link"
+            value={youtubeUrl} onChange={(e) => { setYoutubeUrl(e.target.value); if (e.target.value) { setMediaFile(null); setMediaPreview(""); } }} />
           <div className="composer-actions">
-            <span className="muted">{user?.name}</span>
-            <button className="btn" disabled={!text.trim() || busy} onClick={publish}>
+            <button className="btn small secondary" type="button" onClick={() => fileRef.current?.click()}>
+              📷 Photo / 🎥 Video</button>
+            <span className="muted">Photo max 5 MB · Video max 20 MB</span>
+            <button className="btn" disabled={(!text.trim() && !mediaFile && !youtubeUrl.trim()) || busy} onClick={publish}>
               {busy ? "Posting…" : "Post"}</button>
           </div>
         </div>
@@ -101,7 +138,14 @@ export default function Community() {
               <button className="btn small secondary" onClick={() => remove(p)}>Delete</button>}
           </header>
 
-          <p className="post-text">{p.text}</p>
+          {p.text && <p className="post-text">{p.text}</p>}
+          {p.media_type === "image" && p.media_url &&
+            <img className="post-media" src={p.media_url} alt="Post photo" loading="lazy" />}
+          {p.media_type === "video" && p.media_url &&
+            <video className="post-media" src={p.media_url} controls preload="metadata" playsInline />}
+          {p.media_type === "youtube" && p.media_url &&
+            <div className="post-youtube"><iframe src={p.media_url} title="YouTube video" loading="lazy"
+              allow="accelerometer; autoplay; encrypted-media; picture-in-picture" allowFullScreen /></div>}
           <p className="muted post-counts">{p.likes_count} likes · {p.comments.length} comments</p>
 
           <div className="post-actions">

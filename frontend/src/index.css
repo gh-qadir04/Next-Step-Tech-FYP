@@ -1841,3 +1841,36 @@ td{color:#1e2b24}
 .rec-quote{background:#f1f6f2;border-left:4px solid #F5B921;border-radius:10px;padding:12px 16px;margin:10px 0}
 .job-card .field{margin-top:10px}
 @media(max-width:640px){.post-head{flex-wrap:wrap}.comment-form{flex-wrap:wrap}}
+
+/* v33 post photo/video */
+.post-media{width:100%;max-height:560px;object-fit:contain;border-radius:14px;margin:10px 0;background:#0b3d2e08}
+.post-youtube{position:relative;padding-top:56.25%;margin:10px 0;border-radius:14px;overflow:hidden}
+.post-youtube iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.media-preview{margin:10px 0;display:grid;gap:8px;justify-items:start}
+.media-preview img,.media-preview video{max-width:100%;max-height:320px;border-radius:14px}
+.composer-main{display:grid;gap:8px}
+.composer-actions{flex-wrap:wrap;gap:8px}
+
+/* v33 navbar responsive fix */
+.navbar-inner{max-width:1400px;display:flex;align-items:center;gap:14px;flex-wrap:nowrap;padding:0 20px;min-height:68px}
+.navbar .brand{color:#fff!important;white-space:nowrap;flex:0 0 auto;font-size:1.15rem}
+.navbar .brand span{color:var(--amber)!important}
+.nav-links{flex:1 1 auto;justify-content:center;min-width:0;gap:2px}
+.nav-menu-btn,.nav-links>a{white-space:nowrap;padding:8px 12px;border-radius:999px}
+.nav-right{flex:0 0 auto;gap:8px}
+.nav-right .btn{white-space:nowrap;padding:8px 16px}
+.nav-user{white-space:nowrap;max-width:180px;overflow:hidden;text-overflow:ellipsis}
+.nav-search-btn{white-space:nowrap;padding:7px 12px;min-height:40px}
+@media (max-width:1320px){.nav-user{display:none}}
+@media (max-width:1180px){.nav-search-btn{padding:7px 10px}.nav-menu-btn{padding:8px 9px;font-size:.92rem}.brand{font-size:1.05rem}}
+@media (max-width:1024px){
+ .navbar-inner{flex-wrap:wrap;padding:10px 16px;row-gap:8px}
+ .nav-burger{display:inline-flex;margin-left:auto}
+ .nav-links{display:none;width:100%;order:3;flex-direction:column;align-items:stretch;background:var(--forest);padding:8px 4px 14px}
+ .nav-links.open{display:flex}
+ .nav-menu{width:100%}.nav-menu-btn{width:100%;text-align:left;padding:11px 14px}
+ .nav-dropdown{position:static;box-shadow:none;margin:4px 0 8px;width:100%}
+ .nav-right{margin:8px 0 0;flex-wrap:wrap}
+ .nav-user{display:inline;max-width:none}
+}
+@media (max-width:560px){.navbar .brand{font-size:1rem;gap:7px}.nav-search-btn{display:none}.nav-right .btn{padding:8px 13px}}

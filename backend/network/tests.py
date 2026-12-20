@@ -1,4 +1,5 @@
 from django.contrib.auth import get_user_model
+from django.core.files.uploadedfile import SimpleUploadedFile
 from rest_framework.test import APITestCase
 User=get_user_model()
 class NetworkTests(APITestCase):
@@ -45,3 +46,20 @@ class NetworkTests(APITestCase):
         c=User.objects.create_user(username="c",email="c@test.com",name="C",password="Pass12345!",role="user")
         self.client.force_authenticate(c)
         self.assertEqual(self.client.get(f"/api/chat/rooms/{room}/").status_code,404)
+
+    def test_feed_photo_video_youtube(self):
+        png=SimpleUploadedFile("p.png",b"\x89PNG\r\n\x1a\n",content_type="image/png")
+        r=self.client.post("/api/network/feed/",{"text":"photo","media":png},format="multipart")
+        self.assertEqual(r.status_code,201); self.assertEqual(r.data["media_type"],"image")
+        self.assertTrue(r.data["media_url"].startswith("data:image/png;base64,"))
+        mp4=SimpleUploadedFile("v.mp4",b"\x00\x00\x00\x18ftypmp42",content_type="video/mp4")
+        r=self.client.post("/api/network/feed/",{"media":mp4},format="multipart")
+        self.assertEqual(r.status_code,201); self.assertEqual(r.data["media_type"],"video")
+        r=self.client.post("/api/network/feed/",{"text":"yt","media_url":"https://youtu.be/dQw4w9WgXcQ"},format="json")
+        self.assertEqual(r.status_code,201); self.assertEqual(r.data["media_type"],"youtube")
+        self.assertIn("youtube.com/embed/",r.data["media_url"])
+        bad=SimpleUploadedFile("x.exe",b"MZ",content_type="application/octet-stream")
+        self.assertEqual(self.client.post("/api/network/feed/",{"text":"bad","media":bad},format="multipart").status_code,400)
+        big=SimpleUploadedFile("big.png",b"0"*(5*1024*1024+1),content_type="image/png")
+        self.assertEqual(self.client.post("/api/network/feed/",{"text":"big","media":big},format="multipart").status_code,400)
+        self.assertEqual(self.client.post("/api/network/feed/",{"media_url":"https://example.com/v"},format="json").status_code,400)

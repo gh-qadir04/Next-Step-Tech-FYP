@@ -45,7 +45,9 @@ class JobApplication(models.Model):
     class Meta: unique_together=("job","applicant"); ordering=["-created_at"]
 class Post(models.Model):
     author=models.ForeignKey(User,on_delete=models.CASCADE,related_name="community_posts")
-    text=models.TextField(); created_at=models.DateTimeField(auto_now_add=True)
+    text=models.TextField(blank=True); created_at=models.DateTimeField(auto_now_add=True)
+    media_type=models.CharField(max_length=20,blank=True)  # image | video | youtube
+    media_data=models.TextField(blank=True)  # data URI (upload) or YouTube embed URL
     class Meta: ordering=["-created_at"]
 class PostLike(models.Model):
     post=models.ForeignKey(Post,on_delete=models.CASCADE,related_name="likes")

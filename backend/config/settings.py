@@ -162,7 +162,8 @@ STATIC_URL = "static/"
 # Ticket attachments (v2.1): uploaded files under backend/media/.
 MEDIA_URL = "/media/"
 MEDIA_ROOT = BASE_DIR / "media"
-DATA_UPLOAD_MAX_MEMORY_SIZE = 6 * 1024 * 1024
+DATA_UPLOAD_MAX_MEMORY_SIZE = 22 * 1024 * 1024
+FILE_UPLOAD_MAX_MEMORY_SIZE = 22 * 1024 * 1024
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 # CORS: allow the Vite dev server.

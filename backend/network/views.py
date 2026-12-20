@@ -123,13 +123,41 @@ def applicants(request,job_id):
     if job.posted_by!=request.user and request.user.role!="admin": return Response({"detail":"Only poster/admin."},403)
     return Response([{"id":a.id,"applicant":person(a.applicant),"cover_note":a.cover_note,"status":a.status,"created_at":a.created_at} for a in job.applications.select_related("applicant")])
 
+import base64, re
+IMAGE_TYPES={"image/jpeg":"jpg","image/png":"png","image/gif":"gif","image/webp":"webp"}
+VIDEO_TYPES={"video/mp4":"mp4","video/webm":"webm"}
+def _post_media(request):
+    """Return (media_type, media_data, error_response). Upload stored as data URI in DB (Render disk ephemeral)."""
+    f=request.FILES.get("media")
+    url=(request.data.get("media_url") or "").strip()
+    if f and url: return "","",Response({"detail":"Add either a file or a YouTube link, not both."},400)
+    if f:
+        ctype=(f.content_type or "").lower()
+        if ctype in IMAGE_TYPES:
+            if f.size>5*1024*1024: return "","",Response({"detail":"Photo must be 5 MB or smaller."},400)
+            kind="image"
+        elif ctype in VIDEO_TYPES:
+            if f.size>20*1024*1024: return "","",Response({"detail":"Video must be 20 MB or smaller."},400)
+            kind="video"
+        else:
+            return "","",Response({"detail":"Only JPG/PNG/GIF/WebP photos or MP4/WebM videos allowed."},400)
+        data=base64.b64encode(f.read()).decode()
+        return kind,f"data:{ctype};base64,{data}",None
+    if url:
+        m=re.search(r"(?:youtube\.com/(?:watch\?v=|shorts/|embed/)|youtu\.be/)([A-Za-z0-9_-]{6,20})",url)
+        if not m: return "","",Response({"detail":"Only YouTube video links are supported."},400)
+        return "youtube",f"https://www.youtube.com/embed/{m.group(1)}",None
+    return "","",None
+
 @api_view(["GET","POST"])
 @permission_classes([IsAuthenticated])
 def feed(request):
     if request.method=="POST":
         text=(request.data.get("text") or "").strip()
-        if not text: return Response({"detail":"Text required."},400)
-        p=Post.objects.create(author=request.user,text=text)
+        media_type,media_data,err=_post_media(request)
+        if err: return err
+        if not text and not media_type: return Response({"detail":"Write something or add a photo/video."},400)
+        p=Post.objects.create(author=request.user,text=text,media_type=media_type,media_data=media_data)
         return Response(PostSerializer(p,context={"user":request.user}).data,201)
     return Response(PostSerializer(Post.objects.select_related("author").prefetch_related("likes","comments__author")[:50],many=True,context={"user":request.user}).data)
 
