@@ -36,7 +36,7 @@ export default function Login() {
         },
       });
       window.google.accounts.id.renderButton(googleBtn.current, {
-        theme: "outline", size: "large", text: "continue_with", width: 320,
+        theme: "filled_blue", size: "large", text: "signin_with", shape: "rectangular", logo_alignment: "left", width: 360,
       });
     };
     if (window.google?.accounts?.id) { init(); return; }
