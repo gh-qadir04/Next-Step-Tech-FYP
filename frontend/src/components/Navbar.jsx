@@ -97,29 +97,6 @@ export default function Navbar() {
             {user && item("/marketplace", "Marketplace")}
             {item("/contact", "Contact")}
           </Menu>
-          <Menu name="company" label="Company" paths={["/about", "/help", "/status", "/faq", "/privacy", "/terms"]}>
-            {item("/about", "About")}
-            {item("/help", "Help Center")}
-            {item("/status", "System Status")}
-            {item("/faq", "FAQ")}
-            {item("/privacy", "Privacy policy")}
-            {item("/terms", "Terms of service")}
-          </Menu>
-          {user && (
-            <Menu name="support" label="Support"
-              paths={["/dashboard", "/tickets", "/kanban", "/appointments", "/payments", "/chat", "/ai", "/notifications", "/saved", "/settings"]}>
-              {item("/dashboard", "Dashboard")}
-              {item("/tickets", "Tickets")}
-              {item("/kanban", "Kanban Board")}
-              {item("/appointments", "Appointments")}
-              {item("/payments", "Payments")}
-              {item("/chat", "Live Chat")}
-              {item("/ai", "AI Assistant")}
-              {item("/notifications", "Notifications")}
-              {item("/saved", "Saved Services")}
-              {item("/settings", "Settings")}
-            </Menu>
-          )}
           {user && (
             <Menu name="network" label="Network" paths={["/network", "/jobs", "/community"]}>
               {item("/network", "People & Connections")}
