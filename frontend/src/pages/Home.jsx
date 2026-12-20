@@ -6,7 +6,7 @@ import { FaqList } from "./InfoPages";
 import { Icon, CategoryIcon } from "../components/Icons";
 
 const STEPS = [
-  { n: "1", title: "Choose a service", text: "Browse the catalog and pick what you need. Every service is Rs 1 right now." },
+  { n: "1", title: "Choose a service", text: "Browse the catalog and select the service that matches your requirement." },
   { n: "2", title: "Submit and track", text: "Send a request or ticket and follow its status and SLA countdown." },
   { n: "3", title: "Get support", text: "Chat with a technician, book a consultation, or ask the AI assistant." },
 ];
@@ -46,10 +46,10 @@ export default function Home() {
       <section className="hero">
         <div className="container hero-grid">
           <div>
-            <span className="hero-badge">● IT Service Management Platform</span>
+            <span className="hero-badge">IT Service Management Platform</span>
             <h1>IT services and support, <span className="accent">in one place.</span></h1>
-            <p className="lead">Book services, open support tickets, chat with technicians and get
-              instant AI answers — every service currently Rs 1.</p>
+            <p className="lead">Request IT services, track support tickets against clear SLAs, consult
+              technicians live, and get instant AI answers — all from one secure workspace.</p>
             <div className="hero-actions">
               <Link className="btn" to="/services">Browse services <Icon name="arrow" size={17} /></Link>
               <Link className="btn secondary" to="/ai"><Icon name="spark" size={17} /> Ask AI Assistant</Link>
@@ -82,7 +82,7 @@ export default function Home() {
         <section className="section">
           <p className="eyebrow">Catalog</p>
           <h2 className="section-title">Popular services</h2>
-          <p className="section-sub">Most reviewed first. Prices in Pakistani rupees.</p>
+          <p className="section-sub">Our most requested services, rated by customers. Transparent pricing in Pakistani rupees.</p>
           <div className="grid">
             {featured.map((s) => (
               <div className="card service-card" key={s.id}>
