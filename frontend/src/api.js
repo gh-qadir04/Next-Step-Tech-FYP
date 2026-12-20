@@ -23,19 +23,51 @@ api.get = (url, config = {}) => {
 export const clearApiCache = () => cache.clear();
 
 api.interceptors.request.use((config) => {
+  // Any mutation invalidates cached lists so people/jobs/services never
+  // show stale state after connect/follow/apply/save/edit (v54 audit).
+  if (config.method && config.method.toLowerCase() !== "get") cache.clear();
   const token = localStorage.getItem("access");
   if (token) config.headers.Authorization = `Bearer ${token}`;
   return config;
 });
 
+const PUBLIC_PATHS = ["/", "/services", "/knowledge", "/contact", "/about", "/faq",
+  "/privacy", "/terms", "/help", "/status", "/login", "/register",
+  "/forgot-password", "/reset-password"];
+let refreshing = null;
+
 api.interceptors.response.use(
   (res) => res,
-  (err) => {
-    if (err.response?.status === 401) {
+  async (err) => {
+    const original = err.config;
+    const url = original?.url || "";
+    const isAuthCall = /\/auth\/(login|google|refresh|register)/.test(url);
+    // Access token lasts 8h, refresh 7d: silently refresh + retry once
+    // instead of suddenly logging the user out (v54 audit).
+    if (err.response?.status === 401 && original && !original._retried && !isAuthCall) {
+      const refresh = localStorage.getItem("refresh");
+      if (refresh) {
+        try {
+          refreshing = refreshing || axios.post(
+            `${import.meta.env.VITE_API_BASE_URL || "/api"}/auth/refresh`,
+            { refresh }, { timeout: 30000 });
+          const { data } = await refreshing;
+          refreshing = null;
+          localStorage.setItem("access", data.access);
+          original._retried = true;
+          original.headers.Authorization = `Bearer ${data.access}`;
+          return api(original);
+        } catch { refreshing = null; /* fall through to logout */ }
+      }
+    }
+    if (err.response?.status === 401 && !isAuthCall) {
       localStorage.removeItem("access");
       localStorage.removeItem("refresh");
       localStorage.removeItem("user");
-      if (window.location.pathname !== "/login") window.location.href = "/login";
+      // Only bounce to login from protected pages; public pages stay usable.
+      const path = window.location.pathname;
+      const isPublic = PUBLIC_PATHS.includes(path) || path.startsWith("/services/");
+      if (!isPublic) window.location.href = "/login";
     }
     return Promise.reject(err);
   }

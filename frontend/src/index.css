@@ -2436,3 +2436,26 @@ main{min-height:0}
 .hero-actions .btn,.hero .btn{flex:none;width:100%;max-width:100%;min-height:50px;height:auto;padding:13px 18px;white-space:nowrap;word-break:normal;overflow-wrap:normal;text-align:center;display:flex;align-items:center;justify-content:center;margin:0}
 .hero-center,.hero{overflow-x:hidden}
 }
+
+/* v54 compact reaction picker + one-row post actions (Facebook/LinkedIn size) */
+.post-actions{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px;flex-wrap:nowrap}
+.post-action{display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap;word-break:normal;overflow-wrap:normal;min-width:0;padding:9px 4px;font-size:.92rem;line-height:1.15}
+.reaction-wrap{position:relative;display:flex;min-width:0}
+.reaction-wrap>.post-action{flex:1;min-width:0}
+.reaction-picker{position:absolute;bottom:calc(100% + 4px);left:0;z-index:60;display:flex;flex-wrap:nowrap;gap:2px;width:max-content;max-width:calc(100vw - 32px);padding:4px 6px;border-radius:999px;background:#fff;border:1px solid #d8e2dc;box-shadow:0 8px 22px rgba(11,61,46,.18);align-items:flex-end}
+.reaction-picker button.reaction-choice{display:flex;flex-direction:column;align-items:center;gap:1px;background:none;border:0;cursor:pointer;padding:3px 5px;min-height:0;border-radius:12px;transition:transform .15s}
+.reaction-picker button.reaction-choice:hover,.reaction-picker button.reaction-choice:focus-visible{background:#f2f7f4;transform:translateY(-3px) scale(1.15)}
+.reaction-picker .reaction-circle{width:30px;height:30px;font-size:17px;border-width:1.5px;box-shadow:0 2px 5px rgba(0,0,0,.14)}
+.reaction-picker .reaction-choice small{font-size:9.5px;font-weight:700;line-height:1.1;color:#234}
+.reaction-emoji{font-size:16px}
+@media(max-width:640px){
+.post-action{font-size:.8rem;gap:4px;padding:9px 1px}
+.post-action svg{width:15px;height:15px;flex:none}
+.reaction-picker{left:-2px;padding:3px 4px}
+.reaction-picker .reaction-circle{width:28px;height:28px;font-size:16px}
+.reaction-picker button.reaction-choice{padding:2px 4px}
+}
+@media(max-width:380px){
+.post-action{font-size:.72rem;gap:3px}
+.reaction-emoji{font-size:14px}
+}

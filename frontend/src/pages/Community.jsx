@@ -121,7 +121,7 @@ export default function Community() {
       ? { ...x, liked: !x.liked, likes_count: x.likes_count + (x.liked ? -1 : 1) } : x));
     try {
       const r = await api.post(`/network/feed/${p.id}/like/`);
-      setPosts((ps) => ps.map((x) => x.id === p.id ? { ...x, liked: r.data.liked, likes_count: r.data.likes_count } : x));
+      setPosts((ps) => ps.map((x) => x.id === p.id ? { ...x, liked: r.data.liked, likes_count: r.data.likes_count, my_reaction: r.data.my_reaction, reactions: r.data.reactions } : x));
     } catch (e) { toast(apiError(e, "Like failed."), "error"); load(); }
   };
   const react = async (p, reaction) => {

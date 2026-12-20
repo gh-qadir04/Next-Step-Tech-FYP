@@ -369,6 +369,26 @@ class V19AuthTests(TestCase):
                                  {"email": "new@gmail.com", "code": code}, format="json")
         self.assertEqual(again.status_code, 400)
 
+    def test_token_refresh_issues_new_access(self):
+        # v54 audit: refresh token was stored but no endpoint existed,
+        # so users were logged out when the 8h access token expired.
+        from django.contrib.auth import get_user_model
+        get_user_model().objects.create_user(
+            username="refreshuser", email="refresh@nextstep.tech",
+            password="Refresh123!", name="Refresh User")
+        login = self.client.post("/api/auth/login",
+                                 {"email": "refresh@nextstep.tech",
+                                  "password": "Refresh123!"}, format="json")
+        self.assertEqual(login.status_code, 200)
+        res = self.client.post("/api/auth/refresh",
+                               {"refresh": login.data["tokens"]["refresh"]},
+                               format="json")
+        self.assertEqual(res.status_code, 200)
+        self.assertIn("access", res.data)
+        bad = self.client.post("/api/auth/refresh",
+                               {"refresh": "not-a-token"}, format="json")
+        self.assertEqual(bad.status_code, 401)
+
     def test_google_not_configured(self):
         res = self.client.post("/api/auth/google",
                                {"credential": "x"}, format="json")

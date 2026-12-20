@@ -1,5 +1,6 @@
 from django.urls import include, path
 from rest_framework.routers import DefaultRouter
+from rest_framework_simplejwt.views import TokenRefreshView
 
 from .views import (TechnicianListView, UserViewSet, change_password,
                     email_code_request, email_code_verify, forgot_password,
@@ -11,6 +12,7 @@ router.register("users", UserViewSet, basename="admin-users")
 urlpatterns = [
     path("register", register, name="register"),
     path("login", login, name="login"),
+    path("refresh", TokenRefreshView.as_view(), name="token-refresh"),
     path("google", google_login, name="google-login"),
     path("email-code/request", email_code_request, name="email-code-request"),
     path("email-code/verify", email_code_verify, name="email-code-verify"),

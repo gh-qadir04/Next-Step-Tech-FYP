@@ -224,7 +224,10 @@ def like_post(request,post_id):
     if not created: like.delete()
     elif p.author_id!=request.user.id:
         notify(p.author,f"{request.user.name} liked your post.","network",email=False,link=f"/community?post={p.id}")
-    return Response({"liked":created,"likes_count":p.likes.count()})
+    counts={}
+    for r in p.likes.values_list("reaction",flat=True): counts[r]=counts.get(r,0)+1
+    mine=p.likes.filter(user=request.user).values_list("reaction",flat=True).first()
+    return Response({"liked":created,"likes_count":p.likes.count(),"my_reaction":mine,"reactions":counts})
 
 @api_view(["POST"])
 @permission_classes([IsAuthenticated])
