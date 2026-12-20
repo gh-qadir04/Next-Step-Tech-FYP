@@ -27,18 +27,19 @@ export default function Navbar() {
     api.get("/notifications/?page_size=10")
       .then((res) => setNotifications(res.data.results || res.data)).catch(() => {});
   };
-  useEffect(loadNotifications, [user, location.pathname]);
+  useEffect(loadNotifications, [user, location.pathname, location.search]);
   useEffect(() => { setOpenMenu(""); setMobileOpen(false); }, [location.pathname]);
   useEffect(() => {  // keep bell unread count fresh
     if (!user) return undefined;
     const id = setInterval(loadNotifications, 30000);
     return () => clearInterval(id);
   }, [user]);
-  const openNotification = async (n) => {
+  const openNotification = (n) => {
+    const dest = notificationLink(n);
     close();
-    if (!n.is_read) { try { await api.post(`/notifications/${n.id}/mark_read/`); } catch { /* still open */ } }
-    navigate(notificationLink(n));
-    loadNotifications();
+    setNotifications((ns) => ns.map((x) => x.id === n.id ? { ...x, is_read: true } : x));
+    if (!n.is_read) api.post(`/notifications/${n.id}/mark_read/`).catch(() => {});
+    navigate(dest);
   };
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 4);

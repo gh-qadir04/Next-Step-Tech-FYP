@@ -36,6 +36,7 @@ export default function Community() {
   const [mediaPreview, setMediaPreview] = useState("");
   const [youtubeUrl, setYoutubeUrl] = useState("");
   const fileRef = useRef(null);
+  const centerRef = useRef(null);
 
   const load = (f = filter) => api.get(`/network/feed/${f === "saved" ? "?saved=true" : f === "following" ? "?following=true" : ""}`)
     .then((r) => { setPosts(r.data); setError(""); })
@@ -47,23 +48,38 @@ export default function Community() {
     api.get("/network/me/profile/").then((r) => setMe(r.data)).catch(() => {});
   };
   useEffect(() => { load("foryou"); loadSide(); }, []);
-  // Notification deep-link: /community?post=<id> -> fetch if needed, scroll, highlight, open comments
+  // Notification deep-link: scroll center feed container explicitly
+  const viewTick = searchParams.get("view") || "";
+  const mineOnly = searchParams.get("mine") === "1";
   useEffect(() => {
-    if (!targetPostId || loading) return;
-    if (!posts.some((x) => x.id === targetPostId)) {
-      api.get(`/network/feed/${targetPostId}/`)
+    if (loading) return;
+    let id = targetPostId;
+    if (!id && mineOnly) {
+      const own = posts.find((x) => x.author === user?.id);
+      if (own) id = own.id;
+    }
+    if (!id) return;
+    if (!posts.some((x) => x.id === id)) {
+      if (targetPostId) api.get(`/network/feed/${id}/`)
         .then((r) => setPosts((ps) => [r.data, ...ps.filter((x) => x.id !== r.data.id)]))
         .catch(() => toast("That post is no longer available.", "error"));
       return;
     }
-    setOpenComments((o) => ({ ...o, [targetPostId]: true }));
-    setHighlightId(targetPostId);
-    const el = document.getElementById(`post-${targetPostId}`);
-    if (el) el.scrollIntoView({ behavior: "smooth", block: "center" });
-    const timer = setTimeout(() => setHighlightId(null), 4000);
-    return () => clearTimeout(timer);
+    setOpenComments((o) => ({ ...o, [id]: true }));
+    setHighlightId(id);
+    const scroll = () => {
+      const el = document.getElementById(`post-${id}`);
+      const box = centerRef.current;
+      if (el && box && box.scrollHeight > box.clientHeight) {
+        box.scrollTo({ top: Math.max(0, el.offsetTop - box.offsetTop - 12), behavior: "smooth" });
+      } else if (el) el.scrollIntoView({ behavior: "smooth", block: "center" });
+    };
+    const t1 = setTimeout(scroll, 60);
+    const t2 = setTimeout(scroll, 450);
+    const timer = setTimeout(() => setHighlightId(null), 5000);
+    return () => { clearTimeout(t1); clearTimeout(t2); clearTimeout(timer); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [targetPostId, loading, posts.length]);
+  }, [targetPostId, mineOnly, viewTick, loading, posts.length]);
   const switchFilter = (f) => { setFilter(f); setLoading(true); load(f); };
 
   const pickMedia = (file) => {
@@ -168,7 +184,7 @@ export default function Community() {
       </aside>
 
       {/* Center feed */}
-      <main className="community-center">
+      <main className="community-center" ref={centerRef}>
 
         <div className="feed-tabs" role="tablist" aria-label="Feed tabs">
           <button role="tab" aria-selected={filter === "foryou"}

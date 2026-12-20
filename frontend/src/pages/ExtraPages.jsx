@@ -104,9 +104,10 @@ export function NotificationsPage() {
   const markRead = async (n) => {
     try { await api.post(`/notifications/${n.id}/mark_read/`); load(); } catch { /* keep list */ }
   };
-  const open = async (n) => {  // whole row clickable -> view the exact item
-    if (!n.is_read) { try { await api.post(`/notifications/${n.id}/mark_read/`); } catch { /* still open */ } }
-    navigate(notificationLink(n));
+  const open = (n) => {  // navigate immediately; mark read in background
+    const dest = notificationLink(n);
+    if (!n.is_read) api.post(`/notifications/${n.id}/mark_read/`).catch(() => {});
+    navigate(dest);
   };
   const markAll = async () => {
     try { await api.post("/notifications/mark_all_read/"); toast("All marked as read."); load(); }
