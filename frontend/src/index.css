@@ -2375,3 +2375,10 @@ main{min-height:0}
  .ai-page form.ai-composer-v47 select.ai-mode-select{max-width:88px}
  .ai-page .ai-clear-btn{padding:7px 10px}
 }
+
+/* v48 right side scrolls */
+@media(min-width:861px){
+.community-right{overflow-y:auto;overflow-x:hidden;scrollbar-width:thin;scrollbar-color:#b9cdc2 transparent}
+.community-right::-webkit-scrollbar{width:6px}
+.community-right::-webkit-scrollbar-thumb{background:#b9cdc2;border-radius:999px}
+}
