@@ -13,6 +13,7 @@ class Notification(models.Model):
         ("network", "Network"),
         ("job", "Job"),
         ("chat", "Chat"),
+        ("marketplace", "Marketplace"),
     ]
 
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE,

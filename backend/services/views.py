@@ -97,7 +97,7 @@ class ServiceRequestViewSet(viewsets.ModelViewSet):
     def perform_create(self, serializer):
         sr = serializer.save(user=self.request.user)
         notify(sr.user, f"Service request submitted for '{sr.service.title}'.",
-               "general")
+               "general", link="/marketplace")
 
 
 class ProposalViewSet(viewsets.ModelViewSet):
@@ -141,7 +141,7 @@ class ProposalViewSet(viewsets.ModelViewSet):
         serializer.is_valid(raise_exception=True)
         proposal = serializer.save(technician=request.user)
         notify(sr.user, f"New proposal on your '{sr.service.title}' request: "
-                        f"${proposal.price} in {proposal.estimated_days} day(s).", "marketplace")
+                        f"${proposal.price} in {proposal.estimated_days} day(s).", "marketplace", link="/marketplace")
         log_audit(request.user, "proposal.create", "Proposal", proposal.pk,
                   f"request #{sr.pk} ${proposal.price}")
         return Response(ProposalSerializer(proposal).data, status=status.HTTP_201_CREATED)
@@ -162,8 +162,8 @@ class ProposalViewSet(viewsets.ModelViewSet):
             .update(status="rejected")
         sr.status = "in_progress"
         sr.save()
-        notify(proposal.technician, f"Your proposal for '{sr.service.title}' was accepted.", "marketplace")
-        notify(sr.user, f"Proposal accepted for '{sr.service.title}'. Work is in progress.", "marketplace")
+        notify(proposal.technician, f"Your proposal for '{sr.service.title}' was accepted.", "marketplace", link="/marketplace")
+        notify(sr.user, f"Proposal accepted for '{sr.service.title}'. Work is in progress.", "marketplace", link="/marketplace")
         log_audit(request.user, "proposal.accept", "Proposal", proposal.pk,
                   f"request #{sr.pk} -> in_progress")
         return Response(ProposalSerializer(proposal).data)
@@ -177,6 +177,6 @@ class ProposalViewSet(viewsets.ModelViewSet):
                             status=status.HTTP_403_FORBIDDEN)
         proposal.status = "rejected"
         proposal.save()
-        notify(proposal.technician, f"Your proposal for '{sr.service.title}' was rejected.", "marketplace")
+        notify(proposal.technician, f"Your proposal for '{sr.service.title}' was rejected.", "marketplace", link="/marketplace")
         log_audit(request.user, "proposal.reject", "Proposal", proposal.pk, f"request #{sr.pk}")
         return Response(ProposalSerializer(proposal).data)

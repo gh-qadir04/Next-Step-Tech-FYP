@@ -48,11 +48,11 @@ class PaymentViewSet(viewsets.ModelViewSet):
                       payment.pk, payment.reference)
             notify(request.user,
                    f"NayaPay payment {payment.reference} submitted — pending verification.",
-                   "payment")
+                   "payment", link="/payments")
             for admin in get_user_model().objects.filter(role="admin", is_active=True):
                 notify(admin,
                        f"New NayaPay payment {payment.reference} "
-                       f"(Rs {payment.amount}) awaiting verification.", "payment")
+                       f"(Rs {payment.amount}) awaiting verification.", "payment", link="/payments")
             return Response(PaymentSerializer(payment).data,
                             status=status.HTTP_201_CREATED)
         return Response(
@@ -85,7 +85,7 @@ class PaymentViewSet(viewsets.ModelViewSet):
                f"NayaPay payment {payment.reference} "
                f"{'verified — payment completed' if decision == 'approve' else 'rejected'}."
                + (f" Note: {payment.admin_note}" if payment.admin_note else ""),
-               "payment")
+               "payment", link=f"/payments/{payment.pk}/invoice")
         return Response(PaymentSerializer(payment).data)
 
     @action(detail=True, methods=["post"])
@@ -96,7 +96,7 @@ class PaymentViewSet(viewsets.ModelViewSet):
                             status=status.HTTP_403_FORBIDDEN)
         payment.status = "refunded"
         payment.save()
-        notify(payment.user, f"Payment {payment.reference} refunded.", "payment")
+        notify(payment.user, f"Payment {payment.reference} refunded.", "payment", link=f"/payments/{payment.pk}/invoice")
         return Response(PaymentSerializer(payment).data)
 
     @action(detail=True, methods=["get"])

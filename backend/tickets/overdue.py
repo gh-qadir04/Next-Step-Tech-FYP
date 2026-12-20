@@ -28,7 +28,8 @@ def notify_overdue(ticket):
             Notification.objects.create(
                 user=user, type="ticket",
                 message=(f"{prefix}'{ticket.title}' passed its SLA due time "
-                         f"({ticket.sla_due_at:%Y-%m-%d %H:%M})."))
+                         f"({ticket.sla_due_at:%Y-%m-%d %H:%M})."),
+                link=f"/tickets/{ticket.pk}")
             created += 1
     return created
 

@@ -87,7 +87,7 @@ class TicketViewSet(viewsets.ModelViewSet):
         ticket = serializer.save(user=self.request.user)
         log_audit(self.request.user, "ticket.create", "Ticket", ticket.pk, ticket.title)
         notify(ticket.user, f"Ticket #{ticket.pk} '{ticket.title}' created.",
-               "ticket")
+               "ticket", link=f"/tickets/{ticket.pk}")
 
     @action(detail=True, methods=["post"])
     def assign(self, request, pk=None):
@@ -106,8 +106,8 @@ class TicketViewSet(viewsets.ModelViewSet):
         ticket.status = "in_progress"
         ticket.save()
         log_audit(request.user, "ticket.assign", "Ticket", ticket.pk, f"assigned to {tech.name}")
-        notify(tech, f"Ticket #{ticket.pk} assigned to you.", "ticket")
-        notify(ticket.user, f"Ticket #{ticket.pk} is now In Progress.", "ticket")
+        notify(tech, f"Ticket #{ticket.pk} assigned to you.", "ticket", link=f"/tickets/{ticket.pk}")
+        notify(ticket.user, f"Ticket #{ticket.pk} is now In Progress.", "ticket", link=f"/tickets/{ticket.pk}")
         return Response(TicketSerializer(ticket, context={"request": request}).data)
 
     @action(detail=True, methods=["post"])
@@ -124,7 +124,7 @@ class TicketViewSet(viewsets.ModelViewSet):
         ticket.save()
         log_audit(request.user, "ticket.status", "Ticket", ticket.pk, f"status -> {new_status}")
         notify(ticket.user, f"Ticket #{ticket.pk} status changed to {new_status}.",
-               "ticket")
+               "ticket", link=f"/tickets/{ticket.pk}")
         return Response(TicketSerializer(ticket, context={"request": request}).data)
 
     @action(detail=True, methods=["post"])

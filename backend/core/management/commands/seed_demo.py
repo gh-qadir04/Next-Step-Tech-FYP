@@ -117,7 +117,7 @@ class Command(BaseCommand):
                       "service": svc, "priority": "high",
                       "assigned_to": tech, "status": "in_progress"})
         if created:
-            notify(client, f"Ticket #{ticket.pk} created.", "ticket", email=False)
+            notify(client, f"Ticket #{ticket.pk} created.", "ticket", email=False, link=f"/tickets/{ticket.pk}")
 
         Ticket.objects.get_or_create(
             user=client, title="Need advice on moving to the cloud",

@@ -2382,3 +2382,10 @@ main{min-height:0}
 .community-right::-webkit-scrollbar{width:6px}
 .community-right::-webkit-scrollbar-thumb{background:#b9cdc2;border-radius:999px}
 }
+
+/* v49 notification rows: whole row clickable, view exact item */
+.notif-item{display:block;width:100%;text-align:left;background:none;border:0;cursor:pointer;font:inherit}
+.notif-item:hover,.notif-item:focus-visible{background:var(--mint,#e7f3ec);outline:none}
+.notification-row.clickable{cursor:pointer}
+.notification-row.clickable:hover{border-color:var(--green,#0da14e);box-shadow:0 4px 16px rgba(11,61,46,.10)}
+.notification-row.clickable:focus-visible{outline:3px solid var(--amber,#f5b921);outline-offset:2px}

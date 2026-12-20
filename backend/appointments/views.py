@@ -25,7 +25,7 @@ class AppointmentViewSet(viewsets.ModelViewSet):
         log_audit(self.request.user, "appointment.create", "Appointment", appt.pk, f"{appt.consultant} {appt.date} {appt.time_slot}")
         notify(appt.user,
                f"Appointment booked with {appt.consultant} on {appt.date} at {appt.time_slot}.",
-               "appointment")
+               "appointment", link="/appointments")
 
     @action(detail=False, methods=["get"])
     def availability(self, request):
@@ -51,7 +51,7 @@ class AppointmentViewSet(viewsets.ModelViewSet):
                             status=status.HTTP_403_FORBIDDEN)
         appt.status = "confirmed"
         appt.save()
-        notify(appt.user, f"Appointment on {appt.date} confirmed.", "appointment")
+        notify(appt.user, f"Appointment on {appt.date} confirmed.", "appointment", link="/appointments")
         return Response(AppointmentSerializer(appt).data)
 
     @action(detail=True, methods=["post"])
@@ -60,7 +60,7 @@ class AppointmentViewSet(viewsets.ModelViewSet):
         appt.status = "cancelled"
         appt.save()
         log_audit(request.user, "appointment.cancel", "Appointment", appt.pk, f"{appt.date} {appt.time_slot}")
-        notify(appt.user, f"Appointment on {appt.date} cancelled.", "appointment")
+        notify(appt.user, f"Appointment on {appt.date} cancelled.", "appointment", link="/appointments")
         return Response(AppointmentSerializer(appt).data)
 
     @action(detail=True, methods=["post"])
@@ -82,5 +82,5 @@ class AppointmentViewSet(viewsets.ModelViewSet):
         log_audit(request.user, "appointment.reschedule", "Appointment",
                   appt.pk, f"{appt.consultant} {appt.date} {appt.time_slot}")
         notify(appt.user, f"Appointment rescheduled to {appt.date} at {appt.time_slot}.",
-               "appointment")
+               "appointment", link="/appointments")
         return Response(AppointmentSerializer(appt).data)

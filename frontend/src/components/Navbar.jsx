@@ -3,6 +3,7 @@ import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import api from "../api";
 import { useAuth } from "../AuthContext";
 import GlobalSearch from "./GlobalSearch";
+import { notificationLink } from "../notificationLink";
 import { BrandMark, Icon } from "./Icons";
 
 // Sticky grouped navigation (v3.1): active-page highlighting, avatar initials,
@@ -36,7 +37,7 @@ export default function Navbar() {
   const openNotification = async (n) => {
     close();
     if (!n.is_read) { try { await api.post(`/notifications/${n.id}/mark_read/`); } catch { /* still open */ } }
-    navigate(n.link || "/notifications");
+    navigate(notificationLink(n));
     loadNotifications();
   };
   useEffect(() => {
@@ -129,7 +130,8 @@ export default function Navbar() {
                     </div>
                     {notifications.length === 0 && <p className="muted notif-empty">No notifications yet.</p>}
                     {notifications.slice(0, 6).map((n) => (
-                      <button type="button" key={n.id} className={`notif-item ${n.is_read ? "" : "unread"}`}
+                      <button type="button" key={n.id} title="View"
+                        className={`notif-item ${n.is_read ? "" : "unread"}`}
                         onClick={() => openNotification(n)}>
                         {n.is_read ? "✓" : "●"} {n.message}
                         <span className="notif-time">{new Date(n.created_at).toLocaleString()}</span>

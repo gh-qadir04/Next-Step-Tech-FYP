@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
+import { notificationLink } from "../notificationLink";
 import api, { apiError, downloadCsv } from "../api";
 import { useAuth } from "../AuthContext";
 import PageHeader from "../components/PageHeader";
@@ -86,9 +87,9 @@ export function SystemStatus() {
   );
 }
 
-const TYPE_LINKS = { ticket: "/tickets", appointment: "/appointments", payment: "/payments", general: "/dashboard", network: "/network", job: "/jobs", chat: "/chat" };
 
 export function NotificationsPage() {
+  const navigate = useNavigate();
   const [items, setItems] = useState([]);
   const [filter, setFilter] = useState("all");
   const [loading, setLoading] = useState(true);
@@ -102,6 +103,10 @@ export function NotificationsPage() {
   useEffect(load, [filter]);
   const markRead = async (n) => {
     try { await api.post(`/notifications/${n.id}/mark_read/`); load(); } catch { /* keep list */ }
+  };
+  const open = async (n) => {  // whole row clickable -> view the exact item
+    if (!n.is_read) { try { await api.post(`/notifications/${n.id}/mark_read/`); } catch { /* still open */ } }
+    navigate(notificationLink(n));
   };
   const markAll = async () => {
     try { await api.post("/notifications/mark_all_read/"); toast("All marked as read."); load(); }
@@ -121,14 +126,16 @@ export function NotificationsPage() {
       {loading ? <p className="muted">Loading…</p> : items.length === 0
         ? <div className="card"><p className="muted">No notifications{filter === "unread" ? " unread" : ""}.</p></div>
         : items.map((n) => (
-          <div className={`card notification-row ${n.is_read ? "" : "unread"}`} key={n.id}>
+          <div className={`card notification-row clickable ${n.is_read ? "" : "unread"}`} key={n.id}
+            role="button" tabIndex={0} title="View" onClick={() => open(n)}
+            onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(n); } }}>
             <span className="icon-tile"><Icon name="bell" /></span>
             <div className="grow">
               <p>{n.message}</p>
               <p className="muted">{n.type} · {new Date(n.created_at).toLocaleString()}</p>
             </div>
-            <Link className="btn small secondary" to={n.link || TYPE_LINKS[n.type] || "/dashboard"} onClick={() => { if (!n.is_read) markRead(n); }}>Open</Link>
-            {!n.is_read && <button className="btn small" onClick={() => markRead(n)}>Mark read</button>}
+            <button className="btn small secondary" onClick={(e) => { e.stopPropagation(); open(n); }}>Open</button>
+            {!n.is_read && <button className="btn small" onClick={(e) => { e.stopPropagation(); markRead(n); }}>Mark read</button>}
           </div>
         ))}
     </div>
