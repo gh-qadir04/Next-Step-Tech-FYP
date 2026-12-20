@@ -4,7 +4,7 @@ import api from "../api";
 import { pkr } from "../format";
 import { FaqList } from "./InfoPages";
 import { Icon, CategoryIcon } from "../components/Icons";
-import PersonAvatar, { timeAgo } from "../components/PersonAvatar";
+import PersonAvatar, { TimeLabel } from "../components/PersonAvatar";
 import { useAuth } from "../AuthContext";
 
 const STEPS = [
@@ -89,7 +89,7 @@ export default function Home() {
                   <PersonAvatar name={post.author_name} src={post.author_avatar} size={46} />
                   <div>
                     <strong>{post.author_name}</strong>
-                    <p className="muted">{post.author_headline || post.author_role} · {timeAgo(post.created_at)}</p>
+                    <p className="muted">{post.author_headline || post.author_role} · <TimeLabel iso={post.created_at} /></p>
                   </div>
                 </header>
                 <p className="home-post-text">{renderText(post.text)}</p>
@@ -118,7 +118,7 @@ export default function Home() {
               <article className="card home-job" key={job.id}>
                 <span className="job-type-pill">{job.job_type}</span>
                 <h3>{job.title}</h3>
-                <p className="muted">{job.company} · {job.location}</p>
+                <p className="muted">{job.company} · {job.location} · <TimeLabel iso={job.created_at} /></p>
                 <p className="home-job-skills">{(job.skills || "").split(",").map((s) => s.trim()).filter(Boolean)
                   .map((s) => <span className="skill-chip" key={s}>{s}</span>)}</p>
               </article>

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import PageHeader from "../components/PageHeader";
-import PersonAvatar, { timeAgo } from "../components/PersonAvatar";
+import PersonAvatar, { TimeLabel } from "../components/PersonAvatar";
 import api, { apiError } from "../api";
 import { useAuth } from "../AuthContext";
 import { toast } from "../components/Toast";
@@ -58,7 +58,7 @@ export default function Jobs() {
           <p>{j.description}</p>
           <p>{(j.skills || "").split(",").map((s) => s.trim()).filter(Boolean)
             .map((s) => <span className="chip" key={s}>{s}</span>)}</p>
-          <p className="muted">Posted by {j.posted_by_name} · {timeAgo(j.created_at)} · {j.applications_count} applicants</p>
+          <p className="muted">Posted by {j.posted_by_name} · <TimeLabel iso={j.created_at} /> · {j.applications_count} applicants</p>
           {j.applied
             ? <span className="badge">✓ Applied</span>
             : <>
@@ -81,7 +81,7 @@ export default function Jobs() {
               <PersonAvatar name={a.applicant.name} src={a.applicant.avatar_url} size={44} />
               <div>
                 <strong>{a.applicant.name}</strong>
-                <span className="muted"> — {a.applicant.headline || a.applicant.role} · {a.status} · {timeAgo(a.created_at)}</span>
+                <span className="muted"> — {a.applicant.headline || a.applicant.role} · {a.status} · <TimeLabel iso={a.created_at} /></span>
                 <p>{(a.applicant.skills || []).map((s) => <span className="chip" key={s}>{s}</span>)}</p>
                 <p className="muted">{a.cover_note}</p>
               </div>
@@ -95,7 +95,7 @@ export default function Jobs() {
         : apps.map((a) => (
           <div className="card" key={a.id}>
             <strong>{a.job_title}</strong> — {a.company} · <span className="badge">{a.status}</span>
-            <span className="muted"> · {timeAgo(a.created_at)}</span>
+            <span className="muted"> · <TimeLabel iso={a.created_at} /></span>
           </div>))}
 
       {(user?.role === "admin" || user?.role === "technician") && (

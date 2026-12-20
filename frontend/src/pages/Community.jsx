@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import PersonAvatar, { timeAgo } from "../components/PersonAvatar";
+import PersonAvatar, { TimeLabel } from "../components/PersonAvatar";
 import api, { apiError } from "../api";
 import { useAuth } from "../AuthContext";
 import { toast } from "../components/Toast";
@@ -213,7 +213,7 @@ export default function Community() {
               <PersonAvatar name={p.author_name} src={p.author_avatar} size={52} />
               <div className="post-author">
                 <strong>{p.author_name}</strong>
-                <span className="muted">{p.author_headline || p.author_role} · {timeAgo(p.created_at)}{p.location ? ` · ${p.location}` : ""}</span>
+                <span className="muted">{p.author_headline || p.author_role} · <TimeLabel iso={p.created_at} />{p.location ? ` · ${p.location}` : ""}</span>
               </div>
               {p.author !== user?.id &&
                 <button className="btn small secondary" onClick={() => message(p.author)}><Icon name="message" size={15} /> Message</button>}
@@ -251,7 +251,7 @@ export default function Community() {
                 <div className="comment-row" key={c.id}>
                   <PersonAvatar name={c.author_name} src={c.author_avatar} size={34} />
                   <div className="comment-bubble">
-                    <strong>{c.author_name}</strong> <span className="muted">{timeAgo(c.created_at)}</span>
+                    <strong>{c.author_name}</strong> <span className="muted"><TimeLabel iso={c.created_at} /></span>
                     <p>{c.text}</p>
                   </div>
                 </div>

@@ -360,25 +360,30 @@ class Command(BaseCommand):
             (client2, tech2, "Sara migrated our backups to the cloud with zero downtime. Highly recommended."),
         ]:
             Recommendation.objects.get_or_create(author=author, subject=subject, text=text)
-        for title, company, loc, jtype, desc, skills in [
+        job_ages_hours = [26, 50, 74, 5, 49, 122]  # varied, not all "just now"
+        for (title, company, loc, jtype, desc, skills), age_h in zip([
             ("IT Support Intern", "Next Step Tech", "Bahawalpur", "Internship", "Help users, learn ticketing, networking and Windows support with our technicians.", "Windows, Networking, Communication"),
             ("Web Development Intern", "Next Step Tech", "Remote", "Internship", "Build React and Django features, learn Git, APIs and deployment.", "React, Django, Git"),
             ("Cybersecurity Intern", "Next Step Tech", "Bahawalpur", "Internship", "Assist with security audits, phishing awareness and firewall checks.", "Security, Networking, Linux"),
             ("Junior Web Developer", "Next Step Tech", "Remote", "Full-time", "Build React and Django features for our services platform.", "React, Django, PostgreSQL"),
             ("Network Technician", "Next Step Tech", "Bahawalpur", "Full-time", "Install and support office Wi-Fi, routers, VPN and structured cabling.", "Networking, Wi-Fi, VPN"),
             ("Help Desk Support Officer", "Next Step Tech", "Pakistan", "Full-time", "First-line support by chat and ticket, SLA tracking and user training.", "Support, Windows, Communication"),
-        ]:
-            Job.objects.update_or_create(title=title, company=company, defaults={"posted_by": admin, "location": loc, "job_type": jtype, "description": desc, "skills": skills, "is_open": True})
+        ], job_ages_hours):
+            job, _ = Job.objects.update_or_create(title=title, company=company, defaults={"posted_by": admin, "location": loc, "job_type": jtype, "description": desc, "skills": skills, "is_open": True})
+            Job.objects.filter(pk=job.pk).update(created_at=timezone.now() - timedelta(hours=age_h))
+        # (author, text, media_type, media_data, age_hours) — varied past times
         demo_posts = [
-            (admin, "Welcome to Next Step Tech Community! Connect with technicians, share IT tips, find internships and jobs — all in one place. #NextStepTech #ITSupport #Community", "", ""),
-            (tech, "Tip: restart your router and check cable connections before opening a Wi-Fi ticket — it fixes many slow network cases. Still stuck? Open a ticket and we will help. #Networking #WiFi #TechTip", "", ""),
-            (tech2, "We migrated a client to cloud backup this week — automated nightly backups, tested restore, zero downtime. Is your business data protected? #Cloud #Backup #Django", "", ""),
-            (client, "Great experience with Next Step Tech — our office Wi-Fi issue was solved the same day and the technician explained everything clearly. Highly recommended! #CustomerSuccess #ITSupport", "", ""),
-            (client2, "Hiring alert: internships are open in IT Support, Web Development and Cybersecurity. Students, apply from the Jobs page and connect with our team! #Internship #Jobs #Bahawalpur", "", ""),
-            (admin, "New on the platform: professional profiles, connections, endorsements, community posts with photo/video, and direct chat. Update your profile and start connecting! #LinkedInStyle #ProfessionalNetwork", "", ""),
+            (admin, "Welcome to Next Step Tech Community! Connect with technicians, share IT tips, find internships and jobs — all in one place. #NextStepTech #ITSupport #Community", "", "", 145),
+            (tech, "Tip: restart your router and check cable connections before opening a Wi-Fi ticket — it fixes many slow network cases. Still stuck? Open a ticket and we will help. #Networking #WiFi #TechTip", "", "", 97),
+            (tech2, "We migrated a client to cloud backup this week — automated nightly backups, tested restore, zero downtime. Is your business data protected? #Cloud #Backup #Django", "", "", 49),
+            (client, "Great experience with Next Step Tech — our office Wi-Fi issue was solved the same day and the technician explained everything clearly. Highly recommended! #CustomerSuccess #ITSupport", "", "", 26),
+            (client2, "Hiring alert: internships are open in IT Support, Web Development and Cybersecurity. Students, apply from the Jobs page and connect with our team! #Internship #Jobs #Bahawalpur", "", "", 5),
+            (admin, "New on the platform: professional profiles, connections, endorsements, community posts with photo/video, and direct chat. Update your profile and start connecting! #LinkedInStyle #ProfessionalNetwork", "", "", 2),
         ]
-        for author, text, mtype, mdata in demo_posts:
-            Post.objects.update_or_create(author=author, text=text, defaults={"media_type": mtype, "media_data": mdata, "location": "Bahawalpur"})
+        for author, text, mtype, mdata, age_h in demo_posts:
+            post, _ = Post.objects.update_or_create(author=author, text=text, defaults={"media_type": mtype, "media_data": mdata, "location": "Bahawalpur"})
+            # created_at is auto_now_add; queryset update backdates demo posts
+            Post.objects.filter(pk=post.pk).update(created_at=timezone.now() - timedelta(hours=age_h))
         self.stdout.write(
             f"demo data: {Ticket.objects.count()} tickets, "
             f"{ServiceRequest.objects.count()} service requests, "
