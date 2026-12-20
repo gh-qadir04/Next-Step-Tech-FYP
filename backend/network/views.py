@@ -29,9 +29,11 @@ def people(request):
     for c in Connection.objects.filter(Q(from_user=request.user)|Q(to_user=request.user)):
         other_id=c.to_user_id if c.from_user_id==request.user.id else c.from_user_id
         conn_map[other_id]={"status":"connected" if c.status=="accepted" else ("pending_sent" if c.from_user_id==request.user.id else "pending_received"),"connection_id":c.id}
+    following_ids=set(Follow.objects.filter(follower=request.user).values_list("following_id",flat=True))
     out=[]
     for u in users[:100]:
-        d=person(u); d.update(conn_map.get(u.id,{"status":"none","connection_id":None})); out.append(d)
+        d=person(u); d.update(conn_map.get(u.id,{"status":"none","connection_id":None}))
+        d["following"]=u.id in following_ids; d["followers_count"]=u.followers_set.count(); out.append(d)
     return Response(out)
 
 @api_view(["GET","PUT"])
@@ -44,12 +46,16 @@ def my_profile(request):
     return Response({**person(request.user),**ProfileSerializer(p).data,
         "email":request.user.email,"phone":request.user.phone,
         "posts_count":request.user.community_posts.count(),
-        "connections_count":accepted,"following_count":accepted})
+        "connections_count":accepted,"following_count":accepted+request.user.following_set.count(),"followers_count":request.user.followers_set.count(),"profile_views_count":request.user.profile_views_received.count()})
 
 @api_view(["GET"])
 @permission_classes([IsAuthenticated])
 def person_detail(request,user_id):
-    u=get_object_or_404(User,id=user_id); d=person(u); d.update(conn_status(request.user,u))
+    u=get_object_or_404(User,id=user_id)
+    if u.id!=request.user.id: ProfileView.objects.update_or_create(viewer=request.user,subject=u)
+    d=person(u); d.update(conn_status(request.user,u))
+    d["following"]=Follow.objects.filter(follower=request.user,following=u).exists()
+    d["followers_count"]=u.followers_set.count(); d["following_count"]=u.following_set.count()
     d["recommendation_list"]=[{"id":r.id,"author_name":r.author.name,"text":r.text,"created_at":r.created_at} for r in u.recommendations_received.all()]
     d["endorsement_list"]=[{"skill":e.skill,"endorser_name":e.endorser.name} for e in u.endorsements_received.all()]
     return Response(d)
@@ -184,9 +190,9 @@ def feed(request):
         p=Post.objects.create(author=request.user,text=text,media_type=media_type,media_data=media_data,location=(request.data.get("location") or "").strip()[:150])
         return Response(PostSerializer(p,context={"user":request.user}).data,201)
     qs=(Post.objects.select_related("author","author__professional")
-        .prefetch_related("comments__author")
+        .prefetch_related("comments__author","likes","repost_of__author")
         .annotate(likes_count_ann=Count("likes",distinct=True),
-                  saves_count_ann=Count("saves",distinct=True),
+                  saves_count_ann=Count("saves",distinct=True), reposts_count_ann=Count("reposts",distinct=True),
                   liked_flag=Exists(PostLike.objects.filter(post=OuterRef("pk"),user=request.user)),
                   saved_flag=Exists(PostSave.objects.filter(post=OuterRef("pk"),user=request.user)))
         .order_by("-created_at"))
@@ -195,7 +201,10 @@ def feed(request):
         # Following tab: posts from accepted connections only
         peer_ids=set(Connection.objects.filter(status="accepted",from_user=request.user).values_list("to_user_id",flat=True))
         peer_ids|=set(Connection.objects.filter(status="accepted",to_user=request.user).values_list("from_user_id",flat=True))
+        peer_ids|=set(Follow.objects.filter(follower=request.user).values_list("following_id",flat=True))
         qs=qs.filter(author_id__in=peer_ids)
+    tag=(request.query_params.get("tag") or "").strip().lstrip("#")
+    if tag: qs=qs.filter(text__icontains="#"+tag)
     return Response(PostSerializer(qs[:50],many=True,context={"user":request.user}).data)
 
 @api_view(["POST"])
@@ -223,9 +232,9 @@ def post_detail(request,post_id):
     """Single post (notification deep-link target) or delete own post."""
     if request.method=="GET":
         qs=(Post.objects.select_related("author","author__professional")
-            .prefetch_related("comments__author")
+            .prefetch_related("comments__author","likes","repost_of__author")
             .annotate(likes_count_ann=Count("likes",distinct=True),
-                      saves_count_ann=Count("saves",distinct=True),
+                      saves_count_ann=Count("saves",distinct=True), reposts_count_ann=Count("reposts",distinct=True),
                       liked_flag=Exists(PostLike.objects.filter(post=OuterRef("pk"),user=request.user)),
                       saved_flag=Exists(PostSave.objects.filter(post=OuterRef("pk"),user=request.user))))
         p=get_object_or_404(qs,id=post_id)
@@ -251,6 +260,55 @@ def share_post(request,post_id):
         notify(p.author,f"{request.user.name} shared your post.","network",email=False,link=f"/community?post={p.id}")
     return Response({"shares_count":p.shares_count})
 
+
+@api_view(["POST"])
+@permission_classes([IsAuthenticated])
+def react_post(request,post_id):
+    p=get_object_or_404(Post,id=post_id); reaction=(request.data.get("reaction") or "like").lower()
+    if reaction not in dict(PostLike.REACTIONS): return Response({"detail":"Unknown reaction."},400)
+    like,created=PostLike.objects.get_or_create(post=p,user=request.user,defaults={"reaction":reaction})
+    if not created:
+        if like.reaction==reaction: like.delete(); created=False
+        else: like.reaction=reaction; like.save(update_fields=["reaction"]); created=True
+    elif p.author_id!=request.user.id:
+        notify(p.author,f"{request.user.name} reacted ({reaction}) to your post.","network",email=False,link=f"/community?post={p.id}")
+    counts={}
+    for r in p.likes.values_list("reaction",flat=True): counts[r]=counts.get(r,0)+1
+    return Response({"my_reaction":reaction if created else None,"liked":created,"likes_count":p.likes.count(),"reactions":counts})
+
+@api_view(["POST"])
+@permission_classes([IsAuthenticated])
+def repost_post(request,post_id):
+    p=get_object_or_404(Post,id=post_id); root=p.repost_of or p
+    if Post.objects.filter(author=request.user,repost_of=root).exists():
+        return Response({"detail":"Already reposted.","reposts_count":root.reposts.count()},400)
+    r=Post.objects.create(author=request.user,text=(request.data.get("text") or "").strip()[:500],repost_of=root)
+    if root.author_id!=request.user.id:
+        notify(root.author,f"{request.user.name} reposted your post.","network",email=False,link=f"/community?post={r.id}")
+    return Response({"id":r.id,"reposts_count":root.reposts.count()},201)
+
+@api_view(["POST"])
+@permission_classes([IsAuthenticated])
+def follow_user(request,user_id):
+    other=get_object_or_404(User,id=user_id)
+    if other==request.user: return Response({"detail":"Cannot follow yourself."},400)
+    f,created=Follow.objects.get_or_create(follower=request.user,following=other)
+    if not created: f.delete()
+    elif other.id!=request.user.id:
+        notify(other,f"{request.user.name} started following you.","network",email=False,link="/network")
+    return Response({"following":created,"followers_count":other.followers_set.count()})
+
+@api_view(["GET"])
+@permission_classes([IsAuthenticated])
+def global_search(request):
+    q=(request.query_params.get("q") or "").strip()
+    if len(q)<2: return Response({"people":[],"jobs":[],"posts":[]})
+    people_qs=User.objects.exclude(id=request.user.id).select_related("professional").filter(Q(name__icontains=q)|Q(professional__headline__icontains=q)|Q(professional__skills__icontains=q))[:6]
+    jobs_qs=Job.objects.filter(is_open=True).select_related("posted_by").filter(Q(title__icontains=q)|Q(company__icontains=q)|Q(skills__icontains=q))[:6]
+    posts_qs=Post.objects.select_related("author").filter(text__icontains=q)[:6]
+    return Response({"people":[person(u) for u in people_qs],
+      "jobs":[{"id":j.id,"title":j.title,"company":j.company,"location":j.location} for j in jobs_qs],
+      "posts":[{"id":x.id,"author_name":x.author.name,"text":x.text[:140]} for x in posts_qs]})
 
 @api_view(["GET"])
 @permission_classes([AllowAny])

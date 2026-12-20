@@ -54,13 +54,26 @@ class Post(models.Model):
     media_data=models.TextField(blank=True)  # data URI (upload) or YouTube embed URL
     location=models.CharField(max_length=150,blank=True)
     shares_count=models.PositiveIntegerField(default=0)
+    repost_of=models.ForeignKey('self',null=True,blank=True,on_delete=models.SET_NULL,related_name='reposts')
     class Meta:
         ordering=["-created_at"]
         indexes=[models.Index(fields=["-created_at"]),models.Index(fields=["author","-created_at"])]
 class PostLike(models.Model):
+    REACTIONS=[("like","Like"),("celebrate","Celebrate"),("support","Support"),("insightful","Insightful")]
     post=models.ForeignKey(Post,on_delete=models.CASCADE,related_name="likes")
     user=models.ForeignKey(User,on_delete=models.CASCADE)
+    reaction=models.CharField(max_length=20,choices=REACTIONS,default="like")
     class Meta: unique_together=("post","user")
+class Follow(models.Model):
+    follower=models.ForeignKey(User,on_delete=models.CASCADE,related_name="following_set")
+    following=models.ForeignKey(User,on_delete=models.CASCADE,related_name="followers_set")
+    created_at=models.DateTimeField(auto_now_add=True)
+    class Meta: unique_together=("follower","following")
+class ProfileView(models.Model):
+    viewer=models.ForeignKey(User,on_delete=models.CASCADE,related_name="profile_views_made")
+    subject=models.ForeignKey(User,on_delete=models.CASCADE,related_name="profile_views_received")
+    viewed_at=models.DateTimeField(auto_now=True)
+    class Meta: unique_together=("viewer","subject")
 class Comment(models.Model):
     post=models.ForeignKey(Post,on_delete=models.CASCADE,related_name="comments")
     author=models.ForeignKey(User,on_delete=models.CASCADE); text=models.TextField()

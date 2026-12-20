@@ -2389,3 +2389,31 @@ main{min-height:0}
 .notification-row.clickable{cursor:pointer}
 .notification-row.clickable:hover{border-color:var(--green,#0da14e);box-shadow:0 4px 16px rgba(11,61,46,.10)}
 .notification-row.clickable:focus-visible{outline:3px solid var(--amber,#f5b921);outline-offset:2px}
+
+/* v52 LinkedIn-compete pack */
+.hashtag{background:none;border:0;padding:0;color:#0a7a43;font:inherit;font-weight:700;cursor:pointer}
+.hashtag:hover{text-decoration:underline}
+.tag-chip{display:flex;gap:10px;align-items:center;background:#e7f4ec;border:1px solid #b9dcc8;border-radius:999px;padding:8px 14px;margin:10px 0;width:fit-content}
+.tag-chip button{background:#fff;border:1px solid #b9dcc8;border-radius:999px;padding:4px 10px;cursor:pointer;min-height:32px}
+.reaction-wrap{position:relative;display:inline-flex}
+.reaction-picker{position:absolute;bottom:calc(100% + 6px);left:0;z-index:40;display:flex;gap:4px;background:#fff;border:1px solid #d8e2dc;border-radius:999px;padding:6px;box-shadow:0 10px 28px rgba(11,61,46,.18)}
+.reaction-picker button{display:inline-flex;gap:5px;align-items:center;border:0;background:#f2f7f4;border-radius:999px;padding:7px 10px;cursor:pointer;font-weight:600;min-height:36px;white-space:nowrap}
+.reaction-picker button:hover,.reaction-picker button.active{background:#ffe9a8}
+.reaction-count{font-style:normal;font-size:.82em;background:#eef6f1;border-radius:999px;padding:1px 7px;margin-left:4px}
+.repost-note{color:#55705f;font-weight:600;margin:4px 0}
+.repost-card{border:1px solid #d8e2dc;border-radius:16px;padding:14px;margin:10px 0;background:#fbfdfc}
+.post-actions{flex-wrap:wrap}
+.profile-stats{grid-template-columns:repeat(4,1fr)}
+.msg-dock{position:fixed;right:18px;bottom:0;z-index:120;width:300px;max-width:calc(100vw - 24px);background:#fff;border:1px solid #d8e2dc;border-bottom:0;border-radius:16px 16px 0 0;box-shadow:0 -6px 28px rgba(11,61,46,.16);overflow:hidden}
+.msg-dock-head{width:100%;display:flex;gap:9px;align-items:center;background:#0b3d2e;color:#fff;border:0;padding:13px 16px;font-weight:700;cursor:pointer;min-height:48px}
+.msg-dock-head span:last-child{margin-left:auto}
+.msg-dock-badge{background:#d92d20;color:#fff;border-radius:999px;min-width:22px;height:22px;display:inline-grid;place-items:center;font-size:.78rem;padding:0 6px}
+.msg-dock-list{max-height:46vh;overflow:auto;padding:8px}
+.msg-dock-row{display:flex;gap:10px;align-items:center;padding:9px;border-radius:12px;color:inherit;text-decoration:none}
+.msg-dock-row:hover{background:#eef6f1}
+.msg-dock-main{display:flex;flex-direction:column;min-width:0;flex:1}
+.msg-dock-main small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.msg-dock-all{display:block;text-align:center;padding:10px;font-weight:700}
+@media(max-width:760px){.msg-dock{right:10px;bottom:64px;border-radius:16px;border-bottom:1px solid #d8e2dc;width:270px}
+.reaction-picker{flex-wrap:wrap;border-radius:16px;max-width:78vw}
+.profile-stats{grid-template-columns:repeat(2,1fr)}}

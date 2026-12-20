@@ -7,8 +7,9 @@ import { toast } from "../components/Toast";
 import { Icon } from "../components/Icons";
 
 const EMOJIS = ["😊","👍","🎉","💡","🔧","💻","🚀","❤️","👏","🤔"];
-const renderText = (t) => (t || "").split(/(#\w+)/g).map((w, i) =>
-  w.startsWith("#") ? <span className="hashtag" key={i}>{w}</span> : w);
+const REACTIONS=[["like","Like","thumbsup"],["celebrate","Celebrate","star"],["support","Support","heart"],["insightful","Insightful","spark"]];
+const renderText = (t, onTag) => (t || "").split(/(#\w+)/g).map((w, i) =>
+  w.startsWith("#") ? <button type="button" className="hashtag" key={i} onClick={() => onTag && onTag(w.slice(1))} title={`See posts with ${w}`}>{w}</button> : w);
 
 // v35 Community: For You/Following tabs, composer, right profile card (no stories).
 export default function Community() {
@@ -21,6 +22,8 @@ export default function Community() {
   const [people, setPeople] = useState([]);
   const [connections, setConnections] = useState([]);
   const [filter, setFilter] = useState("foryou"); // foryou | following | saved
+  const [tag, setTag] = useState("");
+  const [reactOpen, setReactOpen] = useState(null);
   const [me, setMe] = useState(null);
   const [modal, setModal] = useState(false);
   const [text, setText] = useState("");
@@ -38,7 +41,7 @@ export default function Community() {
   const fileRef = useRef(null);
   const centerRef = useRef(null);
 
-  const load = (f = filter) => api.get(`/network/feed/${f === "saved" ? "?saved=true" : f === "following" ? "?following=true" : ""}`)
+  const load = (f = filter, tg = tag) => api.get(`/network/feed/${tg ? `?tag=${encodeURIComponent(tg)}` : f === "saved" ? "?saved=true" : f === "following" ? "?following=true" : ""}`)
     .then((r) => { setPosts(r.data); setError(""); })
     .catch((e) => setError(apiError(e, "Could not load feed.")))
     .finally(() => setLoading(false));
@@ -80,7 +83,8 @@ export default function Community() {
     return () => { clearTimeout(t1); clearTimeout(t2); clearTimeout(timer); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [targetPostId, mineOnly, viewTick, loading, posts.length]);
-  const switchFilter = (f) => { setFilter(f); setLoading(true); load(f); };
+  const switchFilter = (f) => { setFilter(f); setTag(""); setLoading(true); load(f, ""); };
+  const filterTag = (tg) => { setTag(tg); setLoading(true); load(filter, tg); };
 
   const pickMedia = (file) => {
     if (!file) return;
@@ -117,6 +121,21 @@ export default function Community() {
       const r = await api.post(`/network/feed/${p.id}/like/`);
       setPosts((ps) => ps.map((x) => x.id === p.id ? { ...x, liked: r.data.liked, likes_count: r.data.likes_count } : x));
     } catch (e) { toast(apiError(e, "Like failed."), "error"); load(); }
+  };
+  const react = async (p, reaction) => {
+    setReactOpen(null);
+    try {
+      const r = await api.post(`/network/feed/${p.id}/react/`, { reaction });
+      setPosts((ps) => ps.map((x) => x.id === p.id ? { ...x, my_reaction: r.data.my_reaction, liked: r.data.liked, likes_count: r.data.likes_count, reactions: r.data.reactions } : x));
+    } catch (e) { toast(apiError(e, "Reaction failed."), "error"); }
+  };
+  const repost = async (p) => {
+    try {
+      const r = await api.post(`/network/feed/${p.id}/repost/`, {});
+      toast("Reposted to your feed.");
+      setPosts((ps) => ps.map((x) => x.id === p.id ? { ...x, reposts_count: r.data.reposts_count } : x));
+      loadSide();
+    } catch (e) { toast(apiError(e, "Repost failed."), "error"); }
   };
   const toggleSave = async (p) => {
     try {
@@ -200,6 +219,8 @@ export default function Community() {
           <button className="btn small composer-post" onClick={() => setModal(true)}>Post <Icon name="send" size={15} /></button>
         </div>
 
+        {tag && <div className="tag-chip">Posts with <strong>#{tag}</strong>
+          <button type="button" aria-label="Clear hashtag filter" onClick={() => { setTag(""); setLoading(true); load(filter, ""); }}>× Clear</button></div>}
         {error && <div className="error" role="alert">{error} <button className="btn small secondary" onClick={() => load()}>Retry</button></div>}
         {loading && <p className="muted">Loading feed…</p>}
         {!loading && posts.length === 0 && !error &&
@@ -221,7 +242,18 @@ export default function Community() {
                 <button className="btn small secondary" onClick={() => remove(p)}>Delete</button>}
             </header>
 
-            {p.text && <p className="post-text">{renderText(p.text)}</p>}
+            {p.repost_of_detail && <p className="repost-note"><Icon name="share" size={14} /> {p.author_name} reposted</p>}
+            {p.text && <p className="post-text">{renderText(p.text, filterTag)}</p>}
+            {p.repost_of_detail && (
+              <div className="repost-card">
+                <strong>{p.repost_of_detail.author_name}</strong>
+                <span className="muted"> · <TimeLabel iso={p.repost_of_detail.created_at} /></span>
+                {p.repost_of_detail.text && <p className="post-text">{renderText(p.repost_of_detail.text, filterTag)}</p>}
+                {p.repost_of_detail.media_type === "image" && p.repost_of_detail.media_url &&
+                  <img className="post-media" src={p.repost_of_detail.media_url} alt="Reposted photo" loading="lazy" />}
+                {p.repost_of_detail.media_type === "youtube" && p.repost_of_detail.media_url &&
+                  <div className="post-youtube"><iframe src={p.repost_of_detail.media_url} title="Reposted YouTube video" loading="lazy" allowFullScreen /></div>}
+              </div>)}
             {p.media_type === "image" && p.media_url &&
               <img className="post-media" src={p.media_url} alt="Post photo" loading="lazy" />}
             {p.media_type === "video" && p.media_url &&
@@ -231,17 +263,35 @@ export default function Community() {
                 allow="accelerometer; autoplay; encrypted-media; picture-in-picture" allowFullScreen /></div>}
 
             <div className="post-stats muted">
-              <span><Icon name="thumbsup" size={16} /> {p.likes_count} Likes</span>
+              <span title={REACTIONS.map(([k,label]) => `${label}: ${(p.reactions||{})[k]||0}`).join(" · ")}>
+                <Icon name="thumbsup" size={16} /> {p.likes_count} Reactions
+                {REACTIONS.filter(([k]) => (p.reactions||{})[k]).map(([k,label]) =>
+                  <em key={k} className="reaction-count"> {label} {(p.reactions||{})[k]}</em>)}
+              </span>
+              <span><Icon name="share" size={16} /> {p.reposts_count || 0} Reposts</span>
               <span><Icon name="comment" size={16} /> {p.comments.length} Comments</span>
               <span><Icon name="share" size={16} /> {p.shares_count || 0} Share</span>
               <span><Icon name="bookmark" size={16} /> {p.saves_count || 0} Saved</span>
             </div>
             <div className="post-actions">
-              <button className={`post-action ${p.liked ? "liked" : ""}`} aria-pressed={p.liked}
-                onClick={() => toggleLike(p)}><Icon name="thumbsup" size={17} /> {p.liked ? "Liked" : "Like"}</button>
+              <span className="reaction-wrap">
+                <button className={`post-action ${p.my_reaction ? "liked" : ""}`} aria-pressed={!!p.my_reaction}
+                  aria-haspopup="true" aria-expanded={reactOpen === p.id}
+                  onClick={() => setReactOpen(reactOpen === p.id ? null : p.id)}
+                  onDoubleClick={() => react(p, "like")}>
+                  <Icon name={(REACTIONS.find(([k]) => k === p.my_reaction) || REACTIONS[0])[2]} size={17} />
+                  {(REACTIONS.find(([k]) => k === p.my_reaction) || [])[1] || "Like"}</button>
+                {reactOpen === p.id && (
+                  <span className="reaction-picker" role="menu" aria-label="Choose reaction">
+                    {REACTIONS.map(([k,label,icon]) => (
+                      <button key={k} type="button" role="menuitem" className={p.my_reaction === k ? "active" : ""}
+                        onClick={() => react(p, k)}><Icon name={icon} size={16} /> {label}</button>))}
+                  </span>)}
+              </span>
               <button className="post-action" aria-expanded={!!openComments[p.id]}
                 onClick={() => setOpenComments({ ...openComments, [p.id]: !openComments[p.id] })}><Icon name="comment" size={17} /> Comment</button>
-              <button className="post-action" onClick={() => share(p)}><Icon name="share" size={17} /> Share</button>
+              <button className="post-action" onClick={() => repost(p)}><Icon name="share" size={17} /> Repost</button>
+              <button className="post-action" onClick={() => share(p)}><Icon name="send" size={17} /> Share</button>
               <button className={`post-action ${p.saved ? "liked" : ""}`} aria-pressed={p.saved}
                 onClick={() => toggleSave(p)}><Icon name="bookmark" size={17} /> {p.saved ? "Saved" : "Save"}</button>
             </div>
@@ -284,6 +334,7 @@ export default function Community() {
             <div><strong>{me?.posts_count ?? 0}</strong><span>Posts</span></div>
             <div><strong>{me?.connections_count ?? accepted.length}</strong><span>Connections</span></div>
             <div><strong>{me?.following_count ?? accepted.length}</strong><span>Following</span></div>
+            <div><strong>{me?.profile_views_count ?? 0}</strong><span>Profile views</span></div>
           </div>
           {(me?.bio || me?.experience) && (<>
             <h4>About Me</h4>

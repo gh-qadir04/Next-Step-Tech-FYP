@@ -65,9 +65,12 @@ export default function Network() {
       <h3>{p.name}</h3>
       <p className="muted">{p.headline || p.role}{p.location ? ` · ${p.location}` : ""}</p>
       <p>{(p.skills || []).map((s) => <span className="chip" key={s}>{s}</span>)}</p>
-      <p className="muted">{p.endorsements} endorsements · {p.recommendations} recommendations</p>
+      <p className="muted">{p.endorsements} endorsements · {p.recommendations} recommendations{p.followers_count != null ? ` · ${p.followers_count} followers` : ""}</p>
       <div className="person-actions">
         {connectButton(p)}
+        <button className="btn small secondary" aria-pressed={!!p.following}
+          onClick={() => act(() => api.post(`/network/follow/${p.id}/`), p.following ? "Unfollowed." : "Following — their posts now show in Following feed.")}>
+          {p.following ? "Following" : "Follow"}</button>
         <button className="btn small secondary" onClick={() => message(p.id)}>Message</button>
         <button className="btn small secondary" onClick={() => view(p.id)}>View profile</button>
         {extra}

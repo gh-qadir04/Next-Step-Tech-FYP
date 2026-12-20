@@ -40,7 +40,8 @@ export default function GlobalSearch() {
       Promise.all([
         get("/services/?page_size=100"), get("/knowledge/?page_size=100"),
         user ? get("/tickets/?page_size=100") : Promise.resolve([]),
-      ]).then(([services, articles, tickets]) => {
+        user ? api.get(`/network/search/?q=${encodeURIComponent(q)}`).then((r) => r.data).catch(() => ({ people: [], jobs: [], posts: [] })) : Promise.resolve({ people: [], jobs: [], posts: [] }),
+      ]).then(([services, articles, tickets, net]) => {
         const match = (text) => (text || "").toLowerCase().includes(q);
         setResults([
           ...services.filter((s) => match(s.title) || match(s.description))
@@ -49,6 +50,9 @@ export default function GlobalSearch() {
             .slice(0, 4).map((a) => ({ kind: "Knowledge", label: a.title, to: "/knowledge" })),
           ...tickets.filter((t) => match(t.title) || match(t.description) || String(t.id) === q)
             .slice(0, 4).map((t) => ({ kind: "Ticket", label: `#${t.id} ${t.title}`, to: `/tickets/${t.id}` })),
+          ...(net.people || []).map((p) => ({ kind: "Person", label: `${p.name}${p.headline ? " — " + p.headline : ""}`, to: "/network" })),
+          ...(net.jobs || []).map((j) => ({ kind: "Job", label: `${j.title} · ${j.company}`, to: "/jobs" })),
+          ...(net.posts || []).map((x) => ({ kind: "Post", label: `${x.author_name}: ${x.text}`, to: `/community?post=${x.id}` })),
         ]);
       }).finally(() => setBusy(false));
     }, 250);

@@ -27,6 +27,23 @@ class PostSerializer(serializers.ModelSerializer):
     likes_count=serializers.SerializerMethodField(); liked=serializers.SerializerMethodField()
     saves_count=serializers.SerializerMethodField(); saved=serializers.SerializerMethodField()
     comments=serializers.SerializerMethodField()
+    reactions=serializers.SerializerMethodField(); my_reaction=serializers.SerializerMethodField()
+    reposts_count=serializers.SerializerMethodField(); repost_of_detail=serializers.SerializerMethodField()
+    def get_reactions(self,o):
+        out={}
+        for l in o.likes.all(): out[l.reaction]=out.get(l.reaction,0)+1
+        return out
+    def get_my_reaction(self,o):
+        u=self.context.get("user")
+        if not u: return None
+        for l in o.likes.all():
+            if l.user_id==u.id: return l.reaction
+        return None
+    def get_reposts_count(self,o): return getattr(o,"reposts_count_ann",None) if getattr(o,"reposts_count_ann",None) is not None else o.reposts.count()
+    def get_repost_of_detail(self,o):
+        r=o.repost_of
+        if not r: return None
+        return {"id":r.id,"author":r.author_id,"author_name":r.author.name,"text":r.text,"media_type":r.media_type,"media_url":r.media_data,"location":r.location,"created_at":r.created_at}
     def get_likes_count(self,o): return getattr(o,"likes_count_ann",None) if getattr(o,"likes_count_ann",None) is not None else len(o.likes.all())
     def get_liked(self,o):
         if getattr(o,"liked_flag",None) is not None: return bool(o.liked_flag)
@@ -36,4 +53,4 @@ class PostSerializer(serializers.ModelSerializer):
         if getattr(o,"saved_flag",None) is not None: return bool(o.saved_flag)
         u=self.context.get("user"); return bool(u and any(s.user_id==u.id for s in o.saves.all()))
     def get_comments(self,o): return [{"id":c.id,"author":c.author_id,"author_name":c.author.name,"author_avatar":c.author.avatar_data if c.author.avatar_data and len(c.author.avatar_data)<300000 else None,"text":c.text,"created_at":c.created_at} for c in o.comments.all()]
-    class Meta: model=Post; fields=["id","author","author_name","author_role","author_headline","author_avatar","text","media_type","media_url","created_at","location","shares_count","likes_count","liked","saves_count","saved","comments"]; read_only_fields=["id","author","created_at"]
+    class Meta: model=Post; fields=["id","author","author_name","author_role","author_headline","author_avatar","text","media_type","media_url","created_at","location","shares_count","likes_count","liked","saves_count","saved","comments","reactions","my_reaction","reposts_count","repost_of","repost_of_detail"]; read_only_fields=["id","author","created_at"]

@@ -162,3 +162,41 @@ class HomePreviewTests(APITestCase):
         self.assertEqual(r.data["posts"][0]["author_name"],"HP Tech")
         self.assertEqual(r.data["jobs"][0]["job_type"],"Internship")
         self.assertNotIn("hp@x.com",str(r.data))
+
+class LinkedInPackTests(APITestCase):
+    def setUp(self):
+        from django.contrib.auth import get_user_model
+        U=get_user_model()
+        self.a=U.objects.create_user(email="pa@x.com",username="pa",name="Pack A",password="x",role="user")
+        self.b=U.objects.create_user(email="pb@x.com",username="pb",name="Pack B",password="x",role="technician")
+        self.client.force_authenticate(self.b)
+        self.pid=self.client.post("/api/network/feed/",{"text":"Great work #Networking"},format="json").data["id"]
+        self.client.force_authenticate(self.a)
+    def test_reactions_repost_follow_views_search_hashtag(self):
+        r=self.client.post(f"/api/network/feed/{self.pid}/react/",{"reaction":"celebrate"},format="json")
+        self.assertEqual(r.data["my_reaction"],"celebrate"); self.assertEqual(r.data["reactions"]["celebrate"],1)
+        r=self.client.post(f"/api/network/feed/{self.pid}/react/",{"reaction":"insightful"},format="json")
+        self.assertEqual(r.data["reactions"],{"insightful":1})  # changed, not double
+        r=self.client.post(f"/api/network/feed/{self.pid}/react/",{"reaction":"insightful"},format="json")
+        self.assertIsNone(r.data["my_reaction"])  # toggle off
+        self.assertEqual(self.client.post(f"/api/network/feed/{self.pid}/react/",{"reaction":"wow"},format="json").status_code,400)
+        rp=self.client.post(f"/api/network/feed/{self.pid}/repost/",{},format="json")
+        self.assertEqual(rp.status_code,201); self.assertEqual(rp.data["reposts_count"],1)
+        self.assertEqual(self.client.post(f"/api/network/feed/{self.pid}/repost/",{},format="json").status_code,400)
+        feed=self.client.get("/api/network/feed/").data
+        self.assertTrue(any(x["repost_of"]==self.pid for x in feed))
+        f=self.client.post(f"/api/network/follow/{self.b.id}/")
+        self.assertTrue(f.data["following"])
+        following=self.client.get("/api/network/feed/?following=true").data
+        self.assertTrue(any(x["id"]==self.pid for x in following))
+        tag=self.client.get("/api/network/feed/?tag=Networking").data
+        self.assertEqual([x["id"] for x in tag],[self.pid])
+        self.client.get(f"/api/network/people/{self.b.id}/")
+        self.client.get(f"/api/network/people/{self.b.id}/")
+        self.client.force_authenticate(self.b)
+        me=self.client.get("/api/network/me/profile/").data
+        self.assertEqual(me["profile_views_count"],1); self.assertEqual(me["followers_count"],1)
+        s=self.client.get("/api/network/search/?q=Pack").data
+        self.assertTrue(s["people"])
+        s2=self.client.get("/api/network/search/?q=Networking").data
+        self.assertTrue(s2["posts"])
