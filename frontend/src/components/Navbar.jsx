@@ -78,12 +78,12 @@ export default function Navbar() {
   );
 
   return (
-    <header className={`navbar ${scrolled ? "scrolled" : ""}`} ref={navRef}>
+    <header className={`navbar ${user ? "is-logged" : "is-guest"} ${scrolled ? "scrolled" : ""}`} ref={navRef}>
       <div className="navbar-inner">
         <Link className="brand" to="/" onClick={close}><BrandMark /> Next Step <span>Tech</span></Link>
         <GlobalSearch />
         <button type="button" className="nav-burger" aria-label="Toggle navigation"
-          aria-expanded={mobileOpen} onClick={() => setMobileOpen((o) => !o)}>☰</button>
+          aria-expanded={mobileOpen} onClick={() => setMobileOpen((o) => !o)}><Icon name={mobileOpen ? "x" : "menu"} size={20} /></button>
         <nav className={`nav-links ${mobileOpen ? "open" : ""}`} aria-label="Main">
           <Menu name="services" label="Services" paths={["/services", "/knowledge", "/marketplace", "/contact"]}>
             {item("/services", "Service Catalog")}

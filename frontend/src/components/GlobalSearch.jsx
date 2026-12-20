@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import api from "../api";
 import { useAuth } from "../AuthContext";
+import { Icon } from "./Icons";
 
 // Global search (v3.1): services, knowledge base and own tickets via existing
 // APIs, client-side filtered. Open with the button or Ctrl+K / Cmd+K.
@@ -90,7 +91,7 @@ export default function GlobalSearch() {
     <div className="global-search" ref={boxRef}>
       <button type="button" className="nav-search-btn" aria-label="Command palette (Ctrl+K)"
         aria-expanded={open} onClick={() => setOpen((o) => !o)}>
-        Search <kbd>Ctrl K</kbd>
+        <Icon name="search" size={16} /> <span className="nav-search-label">Search</span> <kbd>Ctrl K</kbd>
       </button>
       {open && (
         <div className="search-panel" role="dialog" aria-label="Global search">
