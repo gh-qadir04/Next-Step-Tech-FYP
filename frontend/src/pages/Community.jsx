@@ -253,16 +253,16 @@ export default function Community() {
                 <span className="muted"> · <TimeLabel iso={p.repost_of_detail.created_at} /></span>
                 {p.repost_of_detail.text && <p className="post-text">{renderText(p.repost_of_detail.text, filterTag)}</p>}
                 {p.repost_of_detail.media_type === "image" && p.repost_of_detail.media_url &&
-                  <img className="post-media" src={p.repost_of_detail.media_url} alt="Reposted photo" loading="lazy" />}
+                  <img className="post-media" src={p.repost_of_detail.media_url} alt="Reposted photo" loading="lazy" decoding="async" />}
                 {p.repost_of_detail.media_type === "youtube" && p.repost_of_detail.media_url &&
                   <div className="post-youtube"><iframe src={p.repost_of_detail.media_url} title="Reposted YouTube video" loading="lazy" allowFullScreen /></div>}
               </div>)}
             {p.media_type === "image" && p.media_url &&
-              <img className="post-media" src={p.media_url} alt="Post photo" loading="lazy" />}
+              <img className="post-media" src={p.media_url} alt="Post photo" loading="lazy" decoding="async" />}
             {p.media_type === "video" && p.media_url &&
               <video className="post-media" src={p.media_url} controls preload="metadata" playsInline />}
             {p.media_type === "youtube" && p.media_url &&
-              <div className="post-youtube"><iframe src={p.media_url} title="YouTube video" loading="lazy"
+              <div className="post-youtube"><iframe src={p.media_url} title="YouTube video" loading="lazy" decoding="async"
                 allow="accelerometer; autoplay; encrypted-media; picture-in-picture" allowFullScreen /></div>}
 
             <div className="post-stats muted">

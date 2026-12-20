@@ -31,11 +31,25 @@ class KnowledgeArticleViewSet(viewsets.ModelViewSet):
             qs = qs.filter(category=category)
         return qs.order_by("-updated_at")
 
+    # v55: 5-min cache, version-bumped on any admin write (never stale).
+    def _bump(self):
+        try: cache.incr("knowledge:ver")
+        except ValueError: cache.set("knowledge:ver", 1, None)
+    def perform_create(self, serializer):
+        super().perform_create(serializer); self._bump()
+    def perform_update(self, serializer):
+        super().perform_update(serializer); self._bump()
+    def perform_destroy(self, instance):
+        super().perform_destroy(instance); self._bump()
+
     def list(self, request, *args, **kwargs):
-        key = "knowledge:list:" + request.get_full_path()
+        key = f"knowledge:list:v{cache.get('knowledge:ver', 0)}:" + request.get_full_path()
         hit = cache.get(key)
         if hit is not None:
-            resp = Response(hit); resp["Cache-Control"] = "public, max-age=60"; return resp
+            resp = Response(hit)
+            resp["Cache-Control"] = "public, max-age=300, stale-while-revalidate=600"
+            return resp
         resp = super().list(request, *args, **kwargs)
-        cache.set(key, resp.data, 60); resp["Cache-Control"] = "public, max-age=60"
+        cache.set(key, resp.data, 300)
+        resp["Cache-Control"] = "public, max-age=300, stale-while-revalidate=600"
         return resp

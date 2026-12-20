@@ -39,15 +39,29 @@ class ServiceViewSet(viewsets.ModelViewSet):
             qs = qs.filter(title__icontains=q) | qs.filter(description__icontains=q)
         return qs
 
+    # v55: 5-min cache, version-bumped on any admin write (never stale).
+    def _bump(self):
+        try: cache.incr("services:ver")
+        except ValueError: cache.set("services:ver", 1, None)
+    def perform_create(self, serializer):
+        super().perform_create(serializer); self._bump()
+    def perform_update(self, serializer):
+        super().perform_update(serializer); self._bump()
+    def perform_destroy(self, instance):
+        super().perform_destroy(instance); self._bump()
+
     def list(self, request, *args, **kwargs):
-        # Public catalog: cache anonymous list 60s (is_saved is per-user).
+        # Public catalog: cache anonymous list (is_saved is per-user).
         if not request.user.is_authenticated:
-            key = "services:list:" + request.get_full_path()
+            key = f"services:list:v{cache.get('services:ver', 0)}:" + request.get_full_path()
             hit = cache.get(key)
             if hit is not None:
-                resp = Response(hit); resp["Cache-Control"] = "public, max-age=60"; return resp
+                resp = Response(hit)
+                resp["Cache-Control"] = "public, max-age=300, stale-while-revalidate=600"
+                return resp
             resp = super().list(request, *args, **kwargs)
-            cache.set(key, resp.data, 60); resp["Cache-Control"] = "public, max-age=60"
+            cache.set(key, resp.data, 300)
+            resp["Cache-Control"] = "public, max-age=300, stale-while-revalidate=600"
             return resp
         return super().list(request, *args, **kwargs)
 

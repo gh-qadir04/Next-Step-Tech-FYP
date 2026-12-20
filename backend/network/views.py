@@ -12,6 +12,11 @@ from .serializers import person, ProfileSerializer, JobSerializer, PostSerialize
 from notifications.utils import notify
 User=get_user_model()
 
+def _bump_preview():
+    """v55: invalidate cached home preview after content changes."""
+    try: cache.incr("home-preview:ver")
+    except ValueError: cache.set("home-preview:ver",1,None)
+
 def conn_status(me,other):
     c=Connection.objects.filter(Q(from_user=me,to_user=other)|Q(from_user=other,to_user=me)).first()
     if not c: return {"status":"none","connection_id":None}
@@ -25,7 +30,8 @@ def people(request):
     q=request.query_params.get("q","")
     users=(User.objects.exclude(id=request.user.id).select_related("professional")
         .annotate(endorsements_count=Count("endorsements_received",distinct=True),
-                  recommendations_count=Count("recommendations_received",distinct=True)))
+                  recommendations_count=Count("recommendations_received",distinct=True),
+                  followers_count_ann=Count("followers_set",distinct=True)))
     if q: users=users.filter(Q(name__icontains=q)|Q(professional__headline__icontains=q)|Q(professional__skills__icontains=q))
     # One query for all my connections instead of one per person (N+1).
     conn_map={}
@@ -36,7 +42,7 @@ def people(request):
     out=[]
     for u in users[:100]:
         d=person(u); d.update(conn_map.get(u.id,{"status":"none","connection_id":None}))
-        d["following"]=u.id in following_ids; d["followers_count"]=u.followers_set.count(); out.append(d)
+        d["following"]=u.id in following_ids; d["followers_count"]=u.followers_count_ann; out.append(d)
     return Response(out)
 
 @api_view(["GET","PUT"])
@@ -123,12 +129,13 @@ def recommend(request,user_id):
 def jobs(request):
     if request.method=="POST":
         if request.user.role not in ("admin","technician"): return Response({"detail":"Only admin/technician can post jobs."},403)
-        s=JobSerializer(data=request.data); s.is_valid(raise_exception=True); s.save(posted_by=request.user)
+        s=JobSerializer(data=request.data); s.is_valid(raise_exception=True); s.save(posted_by=request.user); _bump_preview()
         return Response(s.data,201)
     q=request.query_params.get("q","")
     qs=(Job.objects.filter(is_open=True).select_related("posted_by")
-        .annotate(applications_count_ann=Count("applications",distinct=True)).order_by("-created_at")[:100])
+        .annotate(applications_count_ann=Count("applications",distinct=True)).order_by("-created_at"))
     if q: qs=qs.filter(Q(title__icontains=q)|Q(company__icontains=q)|Q(skills__icontains=q)|Q(location__icontains=q))
+    qs=qs[:100]
     data=JobSerializer(qs,many=True).data
     applied=set(JobApplication.objects.filter(applicant=request.user).values_list("job_id",flat=True))
     saved=set(JobSave.objects.filter(user=request.user).values_list("job_id",flat=True))
@@ -192,7 +199,7 @@ def feed(request):
         media_type,media_data,err=_post_media(request)
         if err: return err
         if not text and not media_type: return Response({"detail":"Write something or add a photo/video."},400)
-        p=Post.objects.create(author=request.user,text=text,media_type=media_type,media_data=media_data,location=(request.data.get("location") or "").strip()[:150])
+        p=Post.objects.create(author=request.user,text=text,media_type=media_type,media_data=media_data,location=(request.data.get("location") or "").strip()[:150]); _bump_preview()
         return Response(PostSerializer(p,context={"user":request.user}).data,201)
     qs=(Post.objects.select_related("author","author__professional")
         .prefetch_related("comments__author","likes","repost_of__author")
@@ -221,7 +228,7 @@ def feed(request):
 @permission_classes([IsAuthenticated])
 def like_post(request,post_id):
     p=get_object_or_404(Post,id=post_id); like,created=PostLike.objects.get_or_create(post=p,user=request.user)
-    if not created: like.delete()
+    if not created: like.delete(); _bump_preview()
     elif p.author_id!=request.user.id:
         notify(p.author,f"{request.user.name} liked your post.","network",email=False,link=f"/community?post={p.id}")
     counts={}
@@ -234,7 +241,7 @@ def like_post(request,post_id):
 def comment_post(request,post_id):
     p=get_object_or_404(Post,id=post_id); text=(request.data.get("text") or "").strip()
     if not text: return Response({"detail":"Text required."},400)
-    c=Comment.objects.create(post=p,author=request.user,text=text)
+    c=Comment.objects.create(post=p,author=request.user,text=text); _bump_preview()
     if p.author_id!=request.user.id:
         notify(p.author,f"{request.user.name} commented on your post: {text[:80]}","network",email=False,link=f"/community?post={p.id}&comments=1")
     return Response({"id":c.id,"author_name":request.user.name,"text":c.text},201)
@@ -329,9 +336,10 @@ def global_search(request):
 @permission_classes([AllowAny])
 def home_preview(request):
     """Public front-page preview: latest posts + open jobs (no emails/private data)."""
-    hit=cache.get("home-preview:v1")
+    key=f"home-preview:v{cache.get('home-preview:ver',0)}"
+    hit=cache.get(key)
     if hit is not None:
-        resp=Response(hit); resp["Cache-Control"]="public, max-age=60"; return resp
+        resp=Response(hit); resp["Cache-Control"]="public, max-age=120, stale-while-revalidate=600"; return resp
     posts=(Post.objects.select_related("author","author__professional")
         .annotate(likes_count_ann=Count("likes",distinct=True),
                   comments_count_ann=Count("comments",distinct=True))
@@ -347,8 +355,8 @@ def home_preview(request):
       "jobs":[{"id":j.id,"title":j.title,"company":j.company,"location":j.location,
         "job_type":j.job_type,"description":j.description,"skills":j.skills,
         "posted_by_name":j.posted_by.name,"created_at":j.created_at} for j in jobs]}
-    cache.set("home-preview:v1",data,60)
-    resp=Response(data); resp["Cache-Control"]="public, max-age=60"; return resp
+    cache.set(key,data,120)
+    resp=Response(data); resp["Cache-Control"]="public, max-age=120, stale-while-revalidate=600"; return resp
 
 @api_view(["POST"])
 @permission_classes([IsAuthenticated])

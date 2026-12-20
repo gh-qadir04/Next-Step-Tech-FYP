@@ -249,7 +249,11 @@ REST_FRAMEWORK["DEFAULT_THROTTLE_RATES"] = {
     "email_code": "5/min",
     "ai": "60/min",
 }
-CACHES = {"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache", "TIMEOUT": 60, "OPTIONS": {"MAX_ENTRIES": 1000}}}
+CACHES = {"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache", "TIMEOUT": 300, "OPTIONS": {"MAX_ENTRIES": 5000}}}
+# v55: sessions from cache first (JWT is primary; admin stays fast),
+# persistent DB connections locally too.
+SESSION_ENGINE = "django.contrib.sessions.backends.cached_db"
+DATABASES["default"].setdefault("CONN_MAX_AGE", 600)
 DATABASES["default"]["CONN_HEALTH_CHECKS"] = True
 
 # Security headers. Secure cookies / HSTS only when DJANGO_DEBUG=False

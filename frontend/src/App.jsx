@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect } from "react";
+import { prefetchApi } from "./api";
 import { Link, NavLink, Route, Routes, useLocation } from "react-router-dom";
 import { useAuth } from "./AuthContext";
 import { BrandMark, Icon } from "./components/Icons";
@@ -48,11 +49,48 @@ const Permissions = lazy(() => import("./pages/ExtraPages").then(m => ({ default
 export default function App() {
   const { user } = useAuth();
   const location = useLocation();
-  useEffect(() => { // v38: prefetch likely routes when browser idle
-    const idle = window.requestIdleCallback || ((f) => setTimeout(f, 1500));
-    const id = idle(() => { import("./pages/Community"); import("./pages/Network");
-      import("./pages/Jobs"); import("./pages/Services"); import("./pages/Dashboard"); });
-    return () => window.cancelIdleCallback && window.cancelIdleCallback(id);
+  useEffect(() => { // v55: idle + hover/touch prefetch of chunk AND data,
+    // so a click opens the page already loaded (target: under 1 second).
+    const ROUTES = {
+      "/community": [() => import("./pages/Community"), "/network/feed/"],
+      "/network": [() => import("./pages/Network"), "/network/people/"],
+      "/jobs": [() => import("./pages/Jobs"), "/network/jobs/"],
+      "/services": [() => import("./pages/Services"), "/services/"],
+      "/dashboard": [() => import("./pages/Dashboard"), "/dashboard/summary"],
+      "/tickets": [() => import("./pages/Tickets"), null],
+      "/chat": [() => import("./pages/Chat"), null],
+      "/ai": [() => import("./pages/AiAssistant"), null],
+      "/knowledge": [() => import("./pages/Knowledge"), "/knowledge/"],
+      "/payments": [() => import("./pages/Payments"), null],
+      "/profile": [() => import("./pages/Profile"), null],
+    };
+    const warmed = new Set();
+    const warm = (path) => {
+      const entry = ROUTES[path];
+      if (!entry || warmed.has(path)) return;
+      warmed.add(path);
+      entry[0]().catch(() => {});
+      if (entry[1] && localStorage.getItem("access")) prefetchApi(entry[1]);
+      else if (entry[1] && (path === "/services" || path === "/knowledge"))
+        prefetchApi(entry[1]);
+    };
+    const onIntent = (e) => {
+      const a = e.target.closest && e.target.closest("a[href^='/']");
+      if (a) warm(new URL(a.href).pathname);
+    };
+    document.addEventListener("pointerover", onIntent, { passive: true });
+    document.addEventListener("touchstart", onIntent, { passive: true });
+    document.addEventListener("focusin", onIntent);
+    const idle = window.requestIdleCallback || ((f) => setTimeout(f, 1200));
+    const id = idle(() => { // stagger so prefetch never competes with paint
+      ["/community", "/services", "/jobs", "/network", "/dashboard"]
+        .forEach((p, i) => setTimeout(() => warm(p), i * 350));
+      prefetchApi("/network/home-preview/");
+    });
+    return () => { document.removeEventListener("pointerover", onIntent);
+      document.removeEventListener("touchstart", onIntent);
+      document.removeEventListener("focusin", onIntent);
+      if (window.cancelIdleCallback) window.cancelIdleCallback(id); };
   }, []);
   useEffect(() => {
     const titles = { "/": "Home", "/services": "Services", "/ai": "AI Assistant", "/dashboard": "Dashboard", "/tickets": "Tickets", "/chat": "Live Chat", "/profile": "Profile", "/payments": "Payments", "/login": "Sign in" };
@@ -71,7 +109,10 @@ export default function App() {
       <ToastHost />
       <main id="main" tabIndex={-1} className={location.pathname === "/community" ? "main-community" : ""}>
       <ErrorBoundary>
-      <Suspense fallback={<div className="container page-loading" role="status" aria-live="polite">Loading…</div>}>
+      <Suspense fallback={<div className="container page-skeleton" role="status" aria-live="polite" aria-label="Loading">
+        <div className="sk sk-title" /><div className="sk sk-line" />
+        <div className="sk-grid"><div className="sk sk-card" /><div className="sk sk-card" /><div className="sk sk-card" /></div>
+      </div>}>
       <Routes>
         <Route path="/" element={<Home />} />
         <Route path="/services" element={<Services />} />

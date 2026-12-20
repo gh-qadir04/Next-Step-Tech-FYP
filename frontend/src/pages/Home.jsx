@@ -94,7 +94,7 @@ export default function Home() {
                 </header>
                 <p className="home-post-text">{renderText(post.text)}</p>
                 {post.media_type === "image" && post.media_url &&
-                  <img className="home-post-media" src={post.media_url} alt="Post photo" loading="lazy" />}
+                  <img className="home-post-media" src={post.media_url} alt="Post photo" loading="lazy" decoding="async" />}
                 {post.media_type === "video" && post.media_url &&
                   <video className="home-post-media" src={post.media_url} controls preload="metadata" aria-label="Post video" />}
                 {post.media_type === "youtube" && post.media_url &&

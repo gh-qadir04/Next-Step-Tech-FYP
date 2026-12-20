@@ -1,6 +1,7 @@
 """Dashboard stats (UC-8), contact form (UC-9), reviews, audit (v3 filters/CSV)."""
 import csv
 
+from django.core.cache import cache
 from django.db import connection
 from django.db.models import Q
 from django.http import HttpResponse
@@ -21,7 +22,12 @@ from .serializers import AuditLogSerializer, ContactMessageSerializer, ReviewSer
 @api_view(["GET"])
 @permission_classes([permissions.AllowAny])
 def health(request):
-    """GET /api/health/ — public system status (v7): API, database, AI."""
+    """GET /api/health/ — public system status (v7): API, database, AI.
+    v55: payload cached 15s so keep-alive pings/status checks are instant
+    and never queue behind a DB/AI probe."""
+    hit = cache.get("health:v55")
+    if hit is not None:
+        resp = Response(hit); resp["Cache-Control"] = "public, max-age=15"; return resp
     try:
         with connection.cursor() as cursor:
             cursor.execute("SELECT 1")
@@ -34,7 +40,7 @@ def health(request):
         ai = ollama_status()
     except Exception:
         ai = {"reachable": False, "model_available": False, "embed_available": False}
-    return Response({
+    payload = {
         "api": "operational",
         "database": database,
         "ai": {
@@ -45,7 +51,10 @@ def health(request):
             "cloud_last_error": ollama_client.CLOUD_LAST_ERROR,
         },
         "support_hours": "Mon-Sat, 9:00 AM - 6:00 PM (PKT)",
-    })
+    }
+    cache.set("health:v55", payload, 15)
+    resp = Response(payload); resp["Cache-Control"] = "public, max-age=15"
+    return resp
 
 
 @api_view(["GET"])

@@ -3,29 +3,67 @@
 import axios from "axios";
 
 const api = axios.create({ baseURL: import.meta.env.VITE_API_BASE_URL || "/api", timeout: 30000 });
-// Short in-memory cache for public catalog data: faster repeat navigation.
+// v55 stale-while-revalidate cache: repeat navigation renders INSTANTLY
+// from cache while a background refresh keeps data current. Public lists
+// also persist in sessionStorage so even a full reload paints with data.
 const cache = new Map(); const inflight = new Map();
 const origGet = api.get.bind(api);
-const TTL = [[/^\/(services|knowledge)\/?(\?.*)?$/, 60000],
-             [/^\/network\/home-preview\/?$/, 30000],
-             [/^\/network\/(people|jobs)\/?(\?.*)?$/, 15000]];
+// [pattern, freshMs, staleMs, persist]
+const TTL = [[/^\/(services|knowledge)\/?(\?.*)?$/, 60000, 600000, true],
+             [/^\/network\/home-preview\/?$/, 30000, 300000, true],
+             [/^\/network\/(people|jobs|connections)\/?(\?.*)?$/, 15000, 180000, false],
+             [/^\/network\/feed\/?(\?.*)?$/, 10000, 120000, false],
+             [/^\/dashboard\/summary\/?$/, 15000, 120000, false],
+             [/^\/notifications\/?(\?.*)?$/, 10000, 60000, false]];
+const persistKey = (url) => "nst-cache:" + url;
+function loadPersisted(url) {
+  try {
+    const raw = sessionStorage.getItem(persistKey(url));
+    if (!raw) return null;
+    const { at, data } = JSON.parse(raw);
+    return { at, res: { data, status: 200, headers: {}, config: {} } };
+  } catch { return null; }
+}
+function store(url, res, persist) {
+  cache.set(url, { at: Date.now(), res });
+  if (persist) {
+    try { sessionStorage.setItem(persistKey(url),
+      JSON.stringify({ at: Date.now(), data: res.data })); } catch { /* full */ }
+  }
+}
+function fetchFresh(url, config, persist) {
+  if (inflight.has(url)) return inflight.get(url); // dedupe duplicate fetches
+  const p = origGet(url, config).then((res) => {
+    store(url, res, persist); inflight.delete(url); return res;
+  }, (e) => { inflight.delete(url); throw e; });
+  inflight.set(url, p); return p;
+}
 api.get = (url, config = {}) => {
   const rule = TTL.find(([re]) => re.test(url));
   if (!rule || config.responseType === "blob") return origGet(url, config);
-  const hit = cache.get(url);
-  if (hit && Date.now() - hit.at < rule[1]) return Promise.resolve(hit.res);
-  if (inflight.has(url)) return inflight.get(url); // dedupe duplicate fetches
-  const p = origGet(url, config).then((res) => {
-    cache.set(url, { at: Date.now(), res }); inflight.delete(url); return res;
-  }, (e) => { inflight.delete(url); throw e; });
-  inflight.set(url, p); return p;
+  const [, freshMs, staleMs, persist] = rule;
+  let hit = cache.get(url);
+  if (!hit && persist) { hit = loadPersisted(url); if (hit) cache.set(url, hit); }
+  if (hit) {
+    const age = Date.now() - hit.at;
+    if (age < freshMs) return Promise.resolve(hit.res);
+    if (age < staleMs) { fetchFresh(url, config, persist).catch(() => {});
+      return Promise.resolve(hit.res); } // instant + background refresh
+  }
+  return fetchFresh(url, config, persist);
 };
-export const clearApiCache = () => cache.clear();
+// Warm the cache before the user clicks (hover/idle prefetch from App).
+export const prefetchApi = (url) => { api.get(url).catch(() => {}); };
+export const clearApiCache = () => {
+  cache.clear();
+  try { Object.keys(sessionStorage).filter((k) => k.startsWith("nst-cache:"))
+    .forEach((k) => sessionStorage.removeItem(k)); } catch { /* ignore */ }
+};
 
 api.interceptors.request.use((config) => {
   // Any mutation invalidates cached lists so people/jobs/services never
   // show stale state after connect/follow/apply/save/edit (v54 audit).
-  if (config.method && config.method.toLowerCase() !== "get") cache.clear();
+  if (config.method && config.method.toLowerCase() !== "get") clearApiCache();
   const token = localStorage.getItem("access");
   if (token) config.headers.Authorization = `Bearer ${token}`;
   return config;

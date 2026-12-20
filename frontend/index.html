@@ -6,13 +6,22 @@
     <meta name="description" content="Next Step Tech — IT service management: services, tickets, appointments, live chat and a Phi-3 / Cloud AI assistant." />
     <meta name="theme-color" content="#0b3d2e" />
     <link rel="preconnect" href="https://next-step-tech-api.onrender.com" crossorigin />
+    <link rel="dns-prefetch" href="https://next-step-tech-api.onrender.com" />
     <link rel="preconnect" href="https://accounts.google.com" crossorigin />
     <link rel="dns-prefetch" href="https://accounts.google.com" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <title>Next Step Tech — IT Service Management Platform</title>
   </head>
   <body>
-    <div id="root"></div>
+    <!-- v55 instant app shell: paints in <100ms before JS loads; React replaces it on mount. -->
+    <div id="root"><div style="font-family:system-ui,sans-serif;background:#eef4ef;min-height:100vh">
+      <div style="background:#0b3d2e;color:#fff;padding:16px 24px;font-weight:800">Next Step <span style="color:#f5b921">Tech</span></div>
+      <div style="max-width:900px;margin:56px auto;padding:0 20px;text-align:center">
+        <div style="height:44px;border-radius:12px;background:#d7e5da;margin:14px auto;max-width:640px"></div>
+        <div style="height:44px;border-radius:12px;background:#d7e5da;margin:14px auto;max-width:460px"></div>
+        <div style="height:18px;border-radius:9px;background:#e0ebe2;margin:22px auto;max-width:520px"></div>
+        <p style="color:#35594a;font-weight:600">Loading Next Step Tech…</p>
+      </div></div></div>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>
