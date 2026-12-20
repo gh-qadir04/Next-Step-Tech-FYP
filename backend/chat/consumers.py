@@ -108,8 +108,8 @@ class ChatConsumer(AsyncWebsocketConsumer):
     def _can_access(self):
         from .models import ChatRoom
         room = ChatRoom.objects.filter(pk=self.room_id).first()
-        return bool(room) and (room.user_id == self.user.id
-                               or self.user.role in ("admin", "technician"))
+        return bool(room) and (room.user_id == self.user.id or room.peer_id == self.user.id
+                               or (room.peer_id is None and self.user.role in ("admin", "technician")))
 
     @database_sync_to_async
     def _mark_read(self):
@@ -128,7 +128,7 @@ class ChatConsumer(AsyncWebsocketConsumer):
         msg = ChatMessage.objects.create(room=room, sender=self.user, message=text)
         msg.read_by.add(self.user)
         out = [serialize_message(msg)]
-        if self.user.role == "user":
+        if self.user.role == "user" and room.peer_id is None:
             ack = ensure_ack(room)
             if ack:
                 out.append(serialize_message(ack))

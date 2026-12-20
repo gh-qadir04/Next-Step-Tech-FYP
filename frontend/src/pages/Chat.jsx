@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import PageHeader from "../components/PageHeader";
 import api, { apiError } from "../api";
 import { useAuth } from "../AuthContext";
@@ -7,6 +8,7 @@ import { useAuth } from "../AuthContext";
 // automatic fallback to 5-second polling if the socket fails.
 export default function Chat() {
   const { user } = useAuth();
+  const [params] = useSearchParams();
   const [rooms, setRooms] = useState([]);
   const [room, setRoom] = useState(null);
   const [message, setMessage] = useState("");
@@ -26,6 +28,12 @@ export default function Chat() {
     .catch((e) => setError(apiError(e, "Could not load chats.")))
     .finally(() => setLoading(false));
   useEffect(() => { loadRooms(); }, []);
+  // v32: Message button opens /chat?room=<id> directly.
+  useEffect(() => {
+    const rid = params.get("room");
+    if (rid) api.get(`/chat/rooms/${rid}/`).then((res) => setRoom(res.data))
+      .catch((e) => setError(apiError(e, "Could not open chat.")));
+  }, []);
 
   const openGeneral = async () => {
     const res = await api.post("/chat/rooms/general/", {});
@@ -52,7 +60,7 @@ export default function Chat() {
     const wsBase = import.meta.env.VITE_WS_BASE_URL || `${window.location.protocol === "https:" ? "wss" : "ws"}://${window.location.host}`;
     const token = localStorage.getItem("access") || "";
     const ws = new WebSocket(
-      `${proto}://${window.location.host}/ws/chat/${room.id}/?token=${encodeURIComponent(token)}`);
+      `${wsBase}/ws/chat/${room.id}/?token=${encodeURIComponent(token)}`);
     socketRef.current = ws;
     ws.onopen = () => setLive(true);
     ws.onmessage = (ev) => {
@@ -119,13 +127,13 @@ export default function Chat() {
 
   return (
     <div className="container">
-      <PageHeader title="Live Chat Support" subtitle="Chat with a technician. Support hours Mon–Sat, 9 AM – 6 PM (PKT)." />
+      <PageHeader title="Messages" subtitle="Chat with members and technicians. Support hours Mon–Sat, 9 AM – 6 PM (PKT)." />
       <div className="toolbar">
         <button className="btn small" onClick={openGeneral}>Open General Support Chat</button>
         {room && <span className={`pill ${live ? "resolved" : "pending"}`}>
           {live ? "● Live" : "○ Polling fallback"}</span>}
         {room && <span className="muted">
-          Technician {staffOnline ? "online" : "offline"}
+          {room.peer ? "Direct chat" : `Technician ${staffOnline ? "online" : "offline"}`}
           {presence.length > 0 && ` • In chat: ${presence.map((u) => u.name).join(", ")}`}
         </span>}
       </div>
@@ -137,7 +145,7 @@ export default function Chat() {
           {rooms.map((r) => (
             <a key={r.id} href="#" className="room-item"
                onClick={(e) => { e.preventDefault(); setRoom(r); }}>
-              <strong>{r.title}</strong>{r.ticket ? ` (Ticket #${r.ticket})` : ""}
+              <strong>{r.peer ? (r.user === user?.id ? r.peer_name : r.user_name) : r.title}</strong>{r.ticket ? ` (Ticket #${r.ticket})` : ""}
               {r.unread_count > 0 && <> <span className="unread-badge">{r.unread_count}</span></>}
               <span className="room-meta">{r.customer_name}
                 {r.last_message ? ` — ${r.last_message}` : ""}
@@ -149,7 +157,7 @@ export default function Chat() {
         <div className="card">
           {room ? (
             <>
-              <h3>{room.title}</h3>
+              <h3>{room.peer ? (room.user === user?.id ? room.peer_name : room.user_name) : room.title}</h3>
               <div className="chat-box">
                 {(room.messages || []).map((m) => (
                   <div key={m.id} className={`chat-msg ${m.is_system ? "system" : m.sender === user?.id ? "own" : ""}`}>

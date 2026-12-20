@@ -7,6 +7,9 @@ from django.db import models
 class ChatRoom(models.Model):
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE,
                              related_name="chat_rooms")
+    peer = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE,
+                             null=True, blank=True, related_name="direct_chat_rooms",
+                             help_text="Second participant for member-to-member direct chat (v32); null = support room")
     ticket = models.ForeignKey("tickets.Ticket", on_delete=models.SET_NULL,
                                null=True, blank=True, related_name="chat_rooms")
     title = models.CharField(max_length=200, default="Support Chat")

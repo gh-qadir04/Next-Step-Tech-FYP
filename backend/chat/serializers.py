@@ -25,16 +25,17 @@ class ChatRoomSerializer(serializers.ModelSerializer):
     messages = ChatMessageSerializer(many=True, read_only=True)
     user_name = serializers.CharField(source="user.name", read_only=True)
     customer_name = serializers.CharField(source="user.name", read_only=True)
+    peer_name = serializers.CharField(source="peer.name", read_only=True, default=None)
     unread_count = serializers.SerializerMethodField()
     last_message = serializers.SerializerMethodField()
     last_message_at = serializers.SerializerMethodField()
 
     class Meta:
         model = ChatRoom
-        fields = ["id", "user", "user_name", "customer_name", "ticket", "title",
+        fields = ["id", "user", "user_name", "customer_name", "peer", "peer_name", "ticket", "title",
                   "messages", "unread_count", "last_message",
                   "last_message_at", "created_at"]
-        read_only_fields = ["user"]
+        read_only_fields = ["user", "peer"]
 
     def _last(self, obj):
         msgs = list(obj.messages.all())
@@ -58,9 +59,5 @@ class ChatRoomSerializer(serializers.ModelSerializer):
         if marker:
             qs = qs.filter(created_at__gt=marker.last_read_at)
         # Staff: unread customer messages. Customer: unread staff/system.
-        if user.role in ("admin", "technician"):
-            qs = qs.filter(is_system=False).exclude(sender=user)
-            qs = qs.filter(sender__role="user")
-        else:
-            qs = qs.exclude(sender=user)
+        qs = qs.exclude(sender=user)
         return qs.count()

@@ -31,3 +31,17 @@ class NetworkTests(APITestCase):
         self.assertTrue(self.client.post(f"/api/network/feed/{pid}/like/").data["liked"])
         self.assertEqual(self.client.post(f"/api/network/feed/{pid}/comment/",{"text":"Nice"},format="json").status_code,201)
         self.assertEqual(self.client.delete(f"/api/network/feed/{pid}/").status_code,204)
+    def test_direct_chat_both_participants(self):
+        r=self.client.post("/api/chat/rooms/direct/",{"user_id":self.b.id},format="json")
+        self.assertEqual(r.status_code,200); room=r.data["id"]
+        self.assertEqual(self.client.post(f"/api/chat/rooms/{room}/send/",{"message":"Hi"},format="json").status_code,201)
+        self.client.force_authenticate(self.b)
+        # same room returned, peer can read + reply, no system ack in DM
+        r2=self.client.post("/api/chat/rooms/direct/",{"user_id":self.a.id},format="json")
+        self.assertEqual(r2.data["id"],room)
+        msgs=[m["message"] for m in r2.data["messages"]]
+        self.assertIn("Hi",msgs); self.assertEqual(len(msgs),1)
+        self.assertEqual(self.client.post(f"/api/chat/rooms/{room}/send/",{"message":"Hello"},format="json").status_code,201)
+        c=User.objects.create_user(username="c",email="c@test.com",name="C",password="Pass12345!",role="user")
+        self.client.force_authenticate(c)
+        self.assertEqual(self.client.get(f"/api/chat/rooms/{room}/").status_code,404)

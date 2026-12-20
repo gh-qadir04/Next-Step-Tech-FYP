@@ -1,6 +1,8 @@
 """Chat API (UC-6, v3): rooms + messages, polling, system acknowledgement,
 per-user unread counts. WebSocket live (v4) with REST fallback, no fake human replies — the only
 automatic message is a clearly labelled System acknowledgement."""
+from django.contrib.auth import get_user_model
+from django.db.models import Q
 from django.utils import timezone
 from rest_framework import permissions, status, viewsets
 from rest_framework.decorators import action
@@ -58,9 +60,11 @@ class ChatRoomViewSet(viewsets.ModelViewSet):
         qs = ChatRoom.objects.select_related("user", "ticket") \
             .prefetch_related("messages", "messages__sender", "read_markers") \
             .order_by("-created_at")
+        # Participants see their rooms; staff see support rooms (peer null), not private DMs.
+        cond = Q(user=user) | Q(peer=user)
         if user.role in ("admin", "technician"):
-            return qs
-        return qs.filter(user=user)
+            cond |= Q(peer__isnull=True)
+        return qs.filter(cond)
 
     def perform_create(self, serializer):
         serializer.save(user=self.request.user)
@@ -74,7 +78,7 @@ class ChatRoomViewSet(viewsets.ModelViewSet):
     def general(self, request):
         """Get-or-create the user's general support room (+ System ack)."""
         room, created = ChatRoom.objects.get_or_create(
-            user=request.user, ticket__isnull=True,
+            user=request.user, ticket__isnull=True, peer__isnull=True,
             defaults={"title": "General Support"})
         if created or not room.messages.exists():
             ensure_ack(room)
@@ -82,6 +86,25 @@ class ChatRoomViewSet(viewsets.ModelViewSet):
         mark_read(room, request.user)
         return Response(ChatRoomSerializer(
             room, context={"request": request}).data)
+
+    @action(detail=False, methods=["post"])
+    def direct(self, request):
+        """Get-or-create a 1-to-1 direct chat with another member (v32)."""
+        other_id = request.data.get("user_id")
+        other = get_user_model().objects.filter(pk=other_id).first()
+        if not other:
+            return Response({"detail": "User not found."}, status=404)
+        if other == request.user:
+            return Response({"detail": "Cannot message yourself."}, status=400)
+        room = ChatRoom.objects.filter(
+            Q(user=request.user, peer=other) | Q(user=other, peer=request.user)).first()
+        if not room:
+            room = ChatRoom.objects.create(
+                user=request.user, peer=other,
+                title=f"{request.user.name} & {other.name}")
+        room = self.get_queryset().get(pk=room.pk)
+        mark_read(room, request.user)
+        return Response(ChatRoomSerializer(room, context={"request": request}).data)
 
     @action(detail=True, methods=["post"])
     def send(self, request, pk=None):
@@ -92,7 +115,7 @@ class ChatRoomViewSet(viewsets.ModelViewSet):
         message = serializer.save(room=room, sender=request.user)
         message.read_by.add(request.user)
         broadcast_message(room.pk, message)
-        if request.user.role == "user":
+        if request.user.role == "user" and room.peer_id is None:
             ack = ensure_ack(room)
             if ack:
                 broadcast_message(room.pk, ack)
@@ -117,6 +140,8 @@ class ChatMessageViewSet(viewsets.ReadOnlyModelViewSet):
         room_id = self.request.query_params.get("room")
         if room_id:
             qs = qs.filter(room_id=room_id)
-        if user.role not in ("admin", "technician"):
-            qs = qs.filter(room__user=user)
+        cond = Q(room__user=user) | Q(room__peer=user)
+        if user.role in ("admin", "technician"):
+            cond |= Q(room__peer__isnull=True)
+        qs = qs.filter(cond)
         return qs.order_by("created_at")

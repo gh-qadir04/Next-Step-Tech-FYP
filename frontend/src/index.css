@@ -1808,3 +1808,36 @@ td{color:#1e2b24}
 
 /* v31 network */
 .chip{display:inline-block;background:#e8f3ec;color:#0B3D2E;border:1px solid #cfe3d6;border-radius:999px;padding:3px 10px;margin:2px;font-size:.85rem;font-weight:600}
+
+/* v32 LinkedIn-style network/feed/jobs */
+.feed-wrap{max-width:760px}
+.person-avatar{border-radius:50%;object-fit:cover;flex:none}
+.person-avatar-fallback{display:inline-flex;align-items:center;justify-content:center;background:#0B3D2E;color:#F5B921;font-weight:800}
+.post-composer{display:flex;gap:14px;align-items:flex-start}
+.composer-main{flex:1}.composer-main textarea{width:100%}
+.composer-actions{display:flex;justify-content:space-between;align-items:center;margin-top:8px}
+.post-card{margin-top:18px}
+.post-head{display:flex;gap:12px;align-items:center}
+.post-author{flex:1;display:flex;flex-direction:column}
+.post-text{white-space:pre-wrap;font-size:1.05rem;line-height:1.6}
+.post-counts{font-size:.9rem}
+.post-actions{display:flex;gap:8px;border-top:1px solid #e3ece5;border-bottom:1px solid #e3ece5;padding:8px 0}
+.post-action{flex:1;background:none;border:0;padding:10px;border-radius:10px;font-weight:700;color:#0B3D2E;cursor:pointer;min-height:44px}
+.post-action:hover{background:#eef6f0}.post-action.liked{color:#0DA14E;background:#e8f6ee}
+.comment-box{margin-top:14px;display:flex;flex-direction:column;gap:12px}
+.comment-row{display:flex;gap:10px;align-items:flex-start}
+.comment-bubble{background:#f1f6f2;border-radius:14px;padding:8px 14px;flex:1}
+.comment-bubble p{margin:2px 0}
+.comment-form{display:flex;gap:10px;align-items:center}
+.comment-form input{flex:1}
+.person-card{text-align:center}
+.person-card .person-avatar{margin:0 auto}
+.person-actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:10px}
+.chip-btn{cursor:pointer}.chip-btn:hover{background:#0B3D2E;color:#fff}
+.modal-backdrop{position:fixed;inset:0;background:rgba(6,30,22,.55);z-index:120;display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:24px 14px}
+.profile-modal{max-width:640px;width:100%;position:relative;text-align:left}
+.profile-modal .person-avatar{display:block}
+.modal-close{position:absolute;top:14px;right:14px}
+.rec-quote{background:#f1f6f2;border-left:4px solid #F5B921;border-radius:10px;padding:12px 16px;margin:10px 0}
+.job-card .field{margin-top:10px}
+@media(max-width:640px){.post-head{flex-wrap:wrap}.comment-form{flex-wrap:wrap}}
