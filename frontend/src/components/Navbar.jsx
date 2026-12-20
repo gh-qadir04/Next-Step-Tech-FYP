@@ -103,6 +103,13 @@ export default function Navbar() {
               {item("/settings", "Settings")}
             </Menu>
           )}
+          {user && (
+            <Menu name="network" label="Network" paths={["/network", "/jobs", "/community"]}>
+              {item("/network", "People & Connections")}
+              {item("/jobs", "Jobs & Internships")}
+              {item("/community", "Community Feed")}
+            </Menu>
+          )}
           {user?.role === "admin" && (
             <Menu name="admin" label="Admin" paths={["/analytics", "/audit", "/admin", "/exports", "/permissions"]}>
               {item("/analytics", "Analytics")}

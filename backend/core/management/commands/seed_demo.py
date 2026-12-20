@@ -25,6 +25,7 @@ from core.models import Review
 from notifications.models import Notification
 from tickets.models import InternalNote, Ticket, TicketComment, TicketRating
 from users.models import User
+from network.models import ProfessionalProfile, Connection, Endorsement, Recommendation, Job, Post
 
 SERVICES = [
     ("Network Setup & Support", "Complete home and office network setup, "
@@ -339,6 +340,21 @@ class Command(BaseCommand):
                 u.phone = phone
                 u.save(update_fields=["phone"])
 
+
+        # v31 LinkedIn-style demo data
+        admin = users["admin@nextstep.tech"]
+        for u, headline, skills, loc in [
+            (tech, "IT Support Technician", "Networking, Windows, Hardware", "Bahawalpur"),
+            (client, "Business Owner", "Management, Cloud", "Bahawalpur"),
+            (admin, "Platform Administrator", "Django, React, PostgreSQL", "Pakistan"),
+        ]:
+            ProfessionalProfile.objects.update_or_create(user=u, defaults={"headline": headline, "skills": skills, "location": loc, "experience": "Next Step Tech team member."})
+        Connection.objects.get_or_create(from_user=client, to_user=tech, defaults={"status": "accepted"})
+        Endorsement.objects.get_or_create(endorser=client, endorsed=tech, skill="Networking")
+        Recommendation.objects.get_or_create(author=client, subject=tech, text="Bilal solved our network issue quickly and professionally.")
+        Job.objects.get_or_create(title="IT Support Intern", company="Next Step Tech", defaults={"posted_by": admin, "location": "Bahawalpur", "job_type": "Internship", "description": "Help users, learn ticketing and networking.", "skills": "Windows, Networking"})
+        Job.objects.get_or_create(title="Junior Web Developer", company="Next Step Tech", defaults={"posted_by": admin, "location": "Remote", "job_type": "Full-time", "description": "Build React and Django features.", "skills": "React, Django, PostgreSQL"})
+        Post.objects.get_or_create(author=tech, text="Tip: restart your router and check cable connections before opening a Wi-Fi ticket — it fixes many slow network cases.")
         self.stdout.write(
             f"demo data: {Ticket.objects.count()} tickets, "
             f"{ServiceRequest.objects.count()} service requests, "

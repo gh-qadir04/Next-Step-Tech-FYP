@@ -1,0 +1,156 @@
+from django.contrib.auth import get_user_model
+from django.db.models import Q
+from django.shortcuts import get_object_or_404
+from rest_framework.decorators import api_view, permission_classes
+from rest_framework.permissions import IsAuthenticated
+from rest_framework.response import Response
+from .models import *
+from .serializers import person, ProfileSerializer, JobSerializer, PostSerializer
+User=get_user_model()
+
+def conn_status(me,other):
+    c=Connection.objects.filter(Q(from_user=me,to_user=other)|Q(from_user=other,to_user=me)).first()
+    if not c: return {"status":"none","connection_id":None}
+    if c.status=="accepted": return {"status":"connected","connection_id":c.id}
+    return {"status":"pending_sent" if c.from_user==me else "pending_received","connection_id":c.id}
+
+@api_view(["GET"])
+@permission_classes([IsAuthenticated])
+def people(request):
+    q=request.query_params.get("q","")
+    users=User.objects.exclude(id=request.user.id).select_related("professional")
+    if q: users=users.filter(Q(name__icontains=q)|Q(professional__headline__icontains=q)|Q(professional__skills__icontains=q))
+    out=[]
+    for u in users[:100]:
+        d=person(u); d.update(conn_status(request.user,u)); out.append(d)
+    return Response(out)
+
+@api_view(["GET","PUT"])
+@permission_classes([IsAuthenticated])
+def my_profile(request):
+    p,_=ProfessionalProfile.objects.get_or_create(user=request.user)
+    if request.method=="PUT":
+        s=ProfileSerializer(p,data=request.data,partial=True); s.is_valid(raise_exception=True); s.save()
+    return Response({**person(request.user),**ProfileSerializer(p).data})
+
+@api_view(["GET"])
+@permission_classes([IsAuthenticated])
+def person_detail(request,user_id):
+    u=get_object_or_404(User,id=user_id); d=person(u); d.update(conn_status(request.user,u))
+    d["recommendation_list"]=[{"id":r.id,"author_name":r.author.name,"text":r.text,"created_at":r.created_at} for r in u.recommendations_received.all()]
+    d["endorsement_list"]=[{"skill":e.skill,"endorser_name":e.endorser.name} for e in u.endorsements_received.all()]
+    return Response(d)
+
+@api_view(["GET"])
+@permission_classes([IsAuthenticated])
+def connections(request):
+    mine=Connection.objects.filter(Q(from_user=request.user)|Q(to_user=request.user))
+    out=[]
+    for c in mine:
+        other=c.to_user if c.from_user==request.user else c.from_user
+        out.append({"id":c.id,"status":c.status,"direction":"sent" if c.from_user==request.user else "received","person":person(other)})
+    return Response(out)
+
+@api_view(["POST"])
+@permission_classes([IsAuthenticated])
+def connect(request,user_id):
+    other=get_object_or_404(User,id=user_id)
+    if other==request.user: return Response({"detail":"Cannot connect to yourself."},400)
+    if Connection.objects.filter(Q(from_user=request.user,to_user=other)|Q(from_user=other,to_user=request.user)).exists():
+        return Response({"detail":"Connection already exists."},400)
+    c=Connection.objects.create(from_user=request.user,to_user=other)
+    return Response({"id":c.id,"status":c.status},201)
+
+@api_view(["POST"])
+@permission_classes([IsAuthenticated])
+def connection_action(request,conn_id,action):
+    c=get_object_or_404(Connection,id=conn_id)
+    if action=="accept":
+        if c.to_user!=request.user: return Response({"detail":"Only receiver can accept."},403)
+        c.status="accepted"; c.save(); return Response({"status":"accepted"})
+    if action in ("reject","remove"):
+        if request.user not in (c.from_user,c.to_user): return Response({"detail":"Not your connection."},403)
+        c.delete(); return Response({"status":"removed"})
+    return Response({"detail":"Unknown action."},400)
+
+@api_view(["POST"])
+@permission_classes([IsAuthenticated])
+def endorse(request,user_id):
+    other=get_object_or_404(User,id=user_id); skill=(request.data.get("skill") or "").strip()
+    if other==request.user or not skill: return Response({"detail":"Skill required, cannot endorse yourself."},400)
+    e,created=Endorsement.objects.get_or_create(endorser=request.user,endorsed=other,skill=skill)
+    return Response({"skill":skill,"created":created},201 if created else 200)
+
+@api_view(["POST"])
+@permission_classes([IsAuthenticated])
+def recommend(request,user_id):
+    other=get_object_or_404(User,id=user_id); text=(request.data.get("text") or "").strip()
+    if other==request.user or not text: return Response({"detail":"Text required, cannot recommend yourself."},400)
+    r=Recommendation.objects.create(author=request.user,subject=other,text=text)
+    return Response({"id":r.id},201)
+
+@api_view(["GET","POST"])
+@permission_classes([IsAuthenticated])
+def jobs(request):
+    if request.method=="POST":
+        if request.user.role not in ("admin","technician"): return Response({"detail":"Only admin/technician can post jobs."},403)
+        s=JobSerializer(data=request.data); s.is_valid(raise_exception=True); s.save(posted_by=request.user)
+        return Response(s.data,201)
+    q=request.query_params.get("q",""); qs=Job.objects.filter(is_open=True)
+    if q: qs=qs.filter(Q(title__icontains=q)|Q(company__icontains=q)|Q(skills__icontains=q)|Q(location__icontains=q))
+    data=JobSerializer(qs,many=True).data
+    applied=set(JobApplication.objects.filter(applicant=request.user).values_list("job_id",flat=True))
+    for d in data: d["applied"]=d["id"] in applied
+    return Response(data)
+
+@api_view(["POST"])
+@permission_classes([IsAuthenticated])
+def apply_job(request,job_id):
+    job=get_object_or_404(Job,id=job_id,is_open=True)
+    a,created=JobApplication.objects.get_or_create(job=job,applicant=request.user,defaults={"cover_note":request.data.get("cover_note","")})
+    if not created: return Response({"detail":"Already applied."},400)
+    return Response({"id":a.id,"status":a.status},201)
+
+@api_view(["GET"])
+@permission_classes([IsAuthenticated])
+def my_applications(request):
+    return Response([{"id":a.id,"job_title":a.job.title,"company":a.job.company,"status":a.status,"created_at":a.created_at} for a in request.user.job_applications.select_related("job")])
+
+@api_view(["GET"])
+@permission_classes([IsAuthenticated])
+def applicants(request,job_id):
+    job=get_object_or_404(Job,id=job_id)
+    if job.posted_by!=request.user and request.user.role!="admin": return Response({"detail":"Only poster/admin."},403)
+    return Response([{"id":a.id,"applicant":person(a.applicant),"cover_note":a.cover_note,"status":a.status,"created_at":a.created_at} for a in job.applications.select_related("applicant")])
+
+@api_view(["GET","POST"])
+@permission_classes([IsAuthenticated])
+def feed(request):
+    if request.method=="POST":
+        text=(request.data.get("text") or "").strip()
+        if not text: return Response({"detail":"Text required."},400)
+        p=Post.objects.create(author=request.user,text=text)
+        return Response(PostSerializer(p,context={"user":request.user}).data,201)
+    return Response(PostSerializer(Post.objects.select_related("author").prefetch_related("likes","comments__author")[:50],many=True,context={"user":request.user}).data)
+
+@api_view(["POST"])
+@permission_classes([IsAuthenticated])
+def like_post(request,post_id):
+    p=get_object_or_404(Post,id=post_id); like,created=PostLike.objects.get_or_create(post=p,user=request.user)
+    if not created: like.delete()
+    return Response({"liked":created,"likes_count":p.likes.count()})
+
+@api_view(["POST"])
+@permission_classes([IsAuthenticated])
+def comment_post(request,post_id):
+    p=get_object_or_404(Post,id=post_id); text=(request.data.get("text") or "").strip()
+    if not text: return Response({"detail":"Text required."},400)
+    c=Comment.objects.create(post=p,author=request.user,text=text)
+    return Response({"id":c.id,"author_name":request.user.name,"text":c.text},201)
+
+@api_view(["DELETE"])
+@permission_classes([IsAuthenticated])
+def delete_post(request,post_id):
+    p=get_object_or_404(Post,id=post_id)
+    if p.author!=request.user and request.user.role!="admin": return Response({"detail":"Only author/admin."},403)
+    p.delete(); return Response(status=204)

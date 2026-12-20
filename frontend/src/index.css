@@ -1805,3 +1805,6 @@ td{color:#1e2b24}
 .pay-step strong{color:#0b3d2e;font-size:1.02rem;white-space:nowrap}
 .pay-step .muted{color:#3d4f45!important;font-size:.92rem;line-height:1.45}
 @media(max-width:860px){.pay-steps{grid-template-columns:1fr}.pay-step{min-height:0}}
+
+/* v31 network */
+.chip{display:inline-block;background:#e8f3ec;color:#0B3D2E;border:1px solid #cfe3d6;border-radius:999px;padding:3px 10px;margin:2px;font-size:.85rem;font-weight:600}

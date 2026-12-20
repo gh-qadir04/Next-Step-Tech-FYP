@@ -52,6 +52,7 @@ INSTALLED_APPS = [
     "notifications",
     "core",
     "ai_assistant",
+    "network",
 ]
 
 MIDDLEWARE = [

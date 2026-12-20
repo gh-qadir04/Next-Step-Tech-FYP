@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import PageHeader from "../components/PageHeader";
 import api, { apiError } from "../api";
+import { Link } from "react-router-dom";
 import { useAuth } from "../AuthContext";
 
 export default function Profile() {
@@ -82,6 +83,7 @@ export default function Profile() {
   return (
     <div className="container">
       <PageHeader title="Profile" subtitle="Your account details, picture and preferences." />
+      <p><Link className="btn small secondary" to="/network">Professional profile & connections</Link></p>
       <div className="card">
         {msg && <div className="success">{msg}</div>}
         {error && <div className="error">{error}</div>}

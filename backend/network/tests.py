@@ -1,0 +1,33 @@
+from django.contrib.auth import get_user_model
+from rest_framework.test import APITestCase
+User=get_user_model()
+class NetworkTests(APITestCase):
+    def setUp(self):
+        self.a=User.objects.create_user(username="a",email="a@test.com",name="A",password="Pass12345!",role="user")
+        self.b=User.objects.create_user(username="b",email="b@test.com",name="B",password="Pass12345!",role="technician")
+        self.client.force_authenticate(self.a)
+    def test_profile_people_connect_endorse_recommend(self):
+        self.assertEqual(self.client.put("/api/network/me/profile/",{"headline":"IT Student","skills":"Python, Django","location":"Bahawalpur"},format="json").status_code,200)
+        self.assertEqual(len(self.client.get("/api/network/people/").data),1)
+        cid=self.client.post(f"/api/network/connect/{self.b.id}/").data["id"]
+        self.client.force_authenticate(self.b)
+        self.assertEqual(self.client.post(f"/api/network/connections/{cid}/accept/").data["status"],"accepted")
+        self.assertEqual(self.client.post(f"/api/network/endorse/{self.a.id}/",{"skill":"Python"},format="json").status_code,201)
+        self.assertEqual(self.client.post(f"/api/network/recommend/{self.a.id}/",{"text":"Great work"},format="json").status_code,201)
+        d=self.client.get(f"/api/network/people/{self.a.id}/").data
+        self.assertEqual(d["headline"],"IT Student"); self.assertEqual(d["endorsements"],1)
+    def test_jobs_apply(self):
+        self.client.force_authenticate(self.b)
+        job=self.client.post("/api/network/jobs/",{"title":"IT Intern","company":"Next Step","description":"Help desk","skills":"Python"},format="json")
+        self.assertEqual(job.status_code,201)
+        self.client.force_authenticate(self.a)
+        self.assertEqual(self.client.post(f"/api/network/jobs/{job.data['id']}/apply/",{"cover_note":"Hi"},format="json").status_code,201)
+        self.assertEqual(len(self.client.get("/api/network/jobs/my-applications/").data),1)
+        self.client.force_authenticate(self.b)
+        self.assertEqual(len(self.client.get(f"/api/network/jobs/{job.data['id']}/applicants/").data),1)
+    def test_feed_like_comment_delete(self):
+        p=self.client.post("/api/network/feed/",{"text":"Hello IT"},format="json"); self.assertEqual(p.status_code,201)
+        pid=p.data["id"]
+        self.assertTrue(self.client.post(f"/api/network/feed/{pid}/like/").data["liked"])
+        self.assertEqual(self.client.post(f"/api/network/feed/{pid}/comment/",{"text":"Nice"},format="json").status_code,201)
+        self.assertEqual(self.client.delete(f"/api/network/feed/{pid}/").status_code,204)

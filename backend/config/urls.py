@@ -25,6 +25,7 @@ urlpatterns = [
     path("api/ai/", include("ai_assistant.urls")),
     path("api/proposals/", include("services.proposal_urls")),
     path("api/audit/", include("core.audit_urls")),
+    path("api/network/", include("network.urls")),
 ]
 
 # Serve uploaded media (avatars, attachments, payment proof).

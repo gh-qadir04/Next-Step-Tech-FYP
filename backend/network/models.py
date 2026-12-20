@@ -1,0 +1,58 @@
+from django.conf import settings
+from django.db import models
+User=settings.AUTH_USER_MODEL
+class ProfessionalProfile(models.Model):
+    user=models.OneToOneField(User,on_delete=models.CASCADE,related_name="professional")
+    headline=models.CharField(max_length=200,blank=True)
+    skills=models.CharField(max_length=500,blank=True,help_text="Comma separated")
+    experience=models.TextField(blank=True)
+    portfolio_url=models.URLField(blank=True)
+    location=models.CharField(max_length=150,blank=True)
+    updated_at=models.DateTimeField(auto_now=True)
+    @property
+    def skill_list(self): return [s.strip() for s in self.skills.split(",") if s.strip()]
+class Connection(models.Model):
+    PENDING="pending"; ACCEPTED="accepted"
+    from_user=models.ForeignKey(User,on_delete=models.CASCADE,related_name="connections_sent")
+    to_user=models.ForeignKey(User,on_delete=models.CASCADE,related_name="connections_received")
+    status=models.CharField(max_length=20,default=PENDING)
+    created_at=models.DateTimeField(auto_now_add=True)
+    class Meta: unique_together=("from_user","to_user")
+class Endorsement(models.Model):
+    endorser=models.ForeignKey(User,on_delete=models.CASCADE,related_name="endorsements_given")
+    endorsed=models.ForeignKey(User,on_delete=models.CASCADE,related_name="endorsements_received")
+    skill=models.CharField(max_length=100)
+    created_at=models.DateTimeField(auto_now_add=True)
+    class Meta: unique_together=("endorser","endorsed","skill")
+class Recommendation(models.Model):
+    author=models.ForeignKey(User,on_delete=models.CASCADE,related_name="recommendations_given")
+    subject=models.ForeignKey(User,on_delete=models.CASCADE,related_name="recommendations_received")
+    text=models.TextField()
+    created_at=models.DateTimeField(auto_now_add=True)
+    class Meta: ordering=["-created_at"]
+class Job(models.Model):
+    posted_by=models.ForeignKey(User,on_delete=models.CASCADE,related_name="jobs_posted")
+    title=models.CharField(max_length=200); company=models.CharField(max_length=150)
+    location=models.CharField(max_length=150,blank=True); job_type=models.CharField(max_length=50,default="Full-time")
+    description=models.TextField(); skills=models.CharField(max_length=500,blank=True)
+    is_open=models.BooleanField(default=True); created_at=models.DateTimeField(auto_now_add=True)
+    class Meta: ordering=["-created_at"]
+class JobApplication(models.Model):
+    job=models.ForeignKey(Job,on_delete=models.CASCADE,related_name="applications")
+    applicant=models.ForeignKey(User,on_delete=models.CASCADE,related_name="job_applications")
+    cover_note=models.TextField(blank=True); status=models.CharField(max_length=30,default="applied")
+    created_at=models.DateTimeField(auto_now_add=True)
+    class Meta: unique_together=("job","applicant"); ordering=["-created_at"]
+class Post(models.Model):
+    author=models.ForeignKey(User,on_delete=models.CASCADE,related_name="community_posts")
+    text=models.TextField(); created_at=models.DateTimeField(auto_now_add=True)
+    class Meta: ordering=["-created_at"]
+class PostLike(models.Model):
+    post=models.ForeignKey(Post,on_delete=models.CASCADE,related_name="likes")
+    user=models.ForeignKey(User,on_delete=models.CASCADE)
+    class Meta: unique_together=("post","user")
+class Comment(models.Model):
+    post=models.ForeignKey(Post,on_delete=models.CASCADE,related_name="comments")
+    author=models.ForeignKey(User,on_delete=models.CASCADE); text=models.TextField()
+    created_at=models.DateTimeField(auto_now_add=True)
+    class Meta: ordering=["created_at"]

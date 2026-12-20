@@ -30,6 +30,9 @@ const ForgotPassword = lazy(() => import("./pages/ForgotPassword"));
 const ResetPassword = lazy(() => import("./pages/ResetPassword"));
 const Invoice = lazy(() => import("./pages/Invoice"));
 const Tickets = lazy(() => import("./pages/Tickets"));
+const Network = lazy(() => import("./pages/Network"));
+const Jobs = lazy(() => import("./pages/Jobs"));
+const Community = lazy(() => import("./pages/Community"));
 const About = lazy(() => import("./pages/InfoPages").then(m => ({ default: m.About })));
 const Faq = lazy(() => import("./pages/InfoPages").then(m => ({ default: m.Faq })));
 const Privacy = lazy(() => import("./pages/InfoPages").then(m => ({ default: m.Privacy })));
@@ -92,6 +95,9 @@ export default function App() {
         <Route path="/analytics" element={<ProtectedRoute roles={["admin"]}><Analytics /></ProtectedRoute>} />
         <Route path="/audit" element={<ProtectedRoute roles={["admin"]}><Audit /></ProtectedRoute>} />
         <Route path="/profile" element={<ProtectedRoute><Profile /></ProtectedRoute>} />
+        <Route path="/network" element={<ProtectedRoute><Network /></ProtectedRoute>} />
+        <Route path="/jobs" element={<ProtectedRoute><Jobs /></ProtectedRoute>} />
+        <Route path="/community" element={<ProtectedRoute><Community /></ProtectedRoute>} />
         <Route path="/notifications" element={<ProtectedRoute><NotificationsPage /></ProtectedRoute>} />
         <Route path="/saved" element={<ProtectedRoute><SavedServices /></ProtectedRoute>} />
         <Route path="/settings" element={<ProtectedRoute><Settings /></ProtectedRoute>} />
