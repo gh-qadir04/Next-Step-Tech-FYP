@@ -1805,10 +1805,3 @@ td{color:#1e2b24}
 .pay-step strong{color:#0b3d2e;font-size:1.02rem;white-space:nowrap}
 .pay-step .muted{color:#3d4f45!important;font-size:.92rem;line-height:1.45}
 @media(max-width:860px){.pay-steps{grid-template-columns:1fr}.pay-step{min-height:0}}
-
-/* v29 AI FAB fix */
-.ai-fab{background:#0B3D2E!important;color:#fff!important;border:2px solid #F5B921;border-radius:999px;padding:8px 18px 8px 10px;min-height:56px;box-shadow:0 16px 40px rgba(11,61,46,.35);animation:aiFabGlow 2.4s ease-in-out infinite}
-.ai-fab .brand-mark{background:transparent!important;padding:0}
-.ai-fab span{color:#fff;font-weight:750}
-@keyframes aiFabGlow{0%,100%{box-shadow:0 16px 40px rgba(11,61,46,.35)}50%{box-shadow:0 16px 46px rgba(245,185,33,.55)}}
-@media (prefers-reduced-motion:reduce){.ai-fab{animation:none}}
